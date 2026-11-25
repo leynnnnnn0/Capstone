@@ -121,10 +121,11 @@ export function createAppointmentQuotation(
   items: QuoteItemPayload[],
   notes = "",
   expiresAt = "",
+  charges: { name: string; amount: number }[] = [],
 ) {
   return api(`/api/v1/quotations`, {
     method: "POST",
-    body: JSON.stringify({ appointment_id: appointmentId, items, notes, expires_at: expiresAt || null }),
+    body: JSON.stringify({ appointment_id: appointmentId, items, notes, charges, expires_at: expiresAt || null }),
   });
 }
 
@@ -133,10 +134,11 @@ export function updateAppointmentQuotation(
   items: QuoteItemPayload[],
   notes = "",
   expiresAt = "",
+  charges?: { name: string; amount: number }[],
 ) {
   return api(`/api/v1/quotations/${quotationId}`, {
     method: "PUT",
-    body: JSON.stringify({ items, notes, expires_at: expiresAt || null }),
+    body: JSON.stringify({ items, notes, charges, expires_at: expiresAt || null }),
   });
 }
 

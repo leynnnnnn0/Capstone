@@ -16,6 +16,8 @@ class QuotationResource extends JsonResource
 
         $subtotal = $items->sum(fn($i) => floatval($i->total_amount));
         $discount = floatval($this->discount ?? 0);
+        $charges = $this->charges ?? [];
+        $chargesTotal = collect($charges)->sum(fn ($charge) => (float) $charge['amount']);
 
         return [
             'id'             => $this->id,
@@ -24,7 +26,9 @@ class QuotationResource extends JsonResource
             'expires_at'     => $this->expires_at?->toDateString(),
             'discount'       => $discount,
             'subtotal'       => $subtotal,
-            'total'          => $subtotal - $discount,
+            'charges'        => $charges,
+            'charges_total'  => $chargesTotal,
+            'total'          => max($subtotal + $chargesTotal - $discount, 0),
             'signature_status' => $this->signatureStatus(),
             'customer_signed_at' => $this->customer_signed_at,
             'customer_signature_name' => $this->customer_signature_name,

@@ -18,8 +18,6 @@ use Illuminate\Support\Facades\DB;
 
 class AppointmentService
 {
-    private const SLOT_CAPACITY = 10;
-
     public function __construct(
         private readonly QuotationService $quotationService
     ) {}
@@ -34,12 +32,8 @@ class AppointmentService
      */
     public function create(array $validated, ?User $actor = null): Appointment
     {
-        $this->ensureSlotAvailable(
-            $validated['preferred_date'],
-            $validated['preferred_time']
-        );
-
         $appointment = DB::transaction(function () use ($validated, $actor) {
+            app(AppointmentAvailability::class)->lockAndEnsure($validated['preferred_date'], $validated['preferred_time']);
             $status = AppointmentStatus::tryFrom($validated['status'] ?? AppointmentStatus::Pending->value) ?? AppointmentStatus::Pending;
 
             $appointment = Appointment::create([
@@ -133,26 +127,6 @@ class AppointmentService
         }
 
         return $updated;
-    }
-
-    /**
-     * Prevent overbooking the same preferred date/time slot.
-     */
-    private function ensureSlotAvailable(string $date, string $time): void
-    {
-        $count = Appointment::where('preferred_date', $date)
-            ->where('preferred_time', $time)
-            ->whereIn('status', [
-                AppointmentStatus::Pending,
-                AppointmentStatus::Confirmed,
-            ])
-            ->count();
-
-        if ($count >= self::SLOT_CAPACITY) {
-            throw new SlotFullException(
-                "The {$time} slot on {$date} is fully booked."
-            );
-        }
     }
 
     /**

@@ -16,6 +16,7 @@ class Quotation extends Model implements AuditableContract
         'appointment_id',
         'discount',
         'notes',
+        'charges',
         'expires_at',
         'customer_signed_at',
         'customer_signature_name',
@@ -28,6 +29,7 @@ class Quotation extends Model implements AuditableContract
     ];
 
     protected $casts = [
+        'charges' => 'array',
         'expires_at' => 'date',
         'customer_signed_at' => 'datetime',
         'signature_invalidated_at' => 'datetime',
@@ -77,11 +79,17 @@ class Quotation extends Model implements AuditableContract
             ->values()
             ->all();
 
-        return hash('sha256', json_encode([
+        $signatureData = [
             'discount' => (string) ($this->discount ?? 0),
             'expires_at' => $this->expires_at?->toDateString(),
             'items' => $payload,
-        ], JSON_THROW_ON_ERROR));
+        ];
+        // Keep existing signatures valid for quotations without charges.
+        if (! empty($this->charges)) {
+            $signatureData['charges'] = $this->charges;
+        }
+
+        return hash('sha256', json_encode($signatureData, JSON_THROW_ON_ERROR));
     }
 
     public function signatureStatus(): string

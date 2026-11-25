@@ -189,7 +189,7 @@ it('appointment time until must be after time from', function () use ($validPayl
 it('still allows booking afternoon when morning is full', function () use($validPayload) {
     $slotDate = now()->addDays(7)->format('Y-m-d');
 
-    Appointment::factory(10)->create([
+    Appointment::factory(5)->create([
         ...$validPayload(),
         'preferred_date' => $slotDate,
         'preferred_time' => 'morning',
@@ -225,13 +225,13 @@ it('rejects booking when morning slot is full', function () use ($validPayload) 
     $slotDate = now()->addDays(7)->format('Y-m-d');
 
     // Arrange — fill the slot to capacity
-    Appointment::factory(10)->create([
+    Appointment::factory(5)->create([
         ...$validPayload(),
         'preferred_date' => $slotDate,
         'preferred_time' => 'morning',
     ]);
 
-    // Act — 11th booking attempt
+    // Act — sixth booking attempt
     $response = $this->postJson('/api/v1/appointments', [
         ...$validPayload(),
         'preferred_date' => $slotDate,
@@ -241,4 +241,23 @@ it('rejects booking when morning slot is full', function () use ($validPayload) 
     // Assert
     $response->assertStatus(422)
         ->assertJsonPath('message', "The morning slot on {$slotDate} is fully booked.");
+});
+
+
+it('shows a full morning and an available afternoon, and ignores cancelled appointments', function () use ($validPayload) {
+    $date = now()->addDays(7)->format('Y-m-d');
+    Appointment::factory(5)->create([...$validPayload(), 'preferred_date' => $date, 'preferred_time' => 'morning', 'status' => 'pending']);
+    Appointment::factory(5)->create([...$validPayload(), 'preferred_date' => $date, 'preferred_time' => 'afternoon', 'status' => 'cancelled']);
+    $this->getJson("/api/v1/appointments/availability?date={$date}")
+        ->assertOk()->assertJsonPath('slots.morning', false)->assertJsonPath('slots.afternoon', true);
+});
+
+it('offers the following day when both slots are full', function () use ($validPayload) {
+    $date = now()->addDays(7)->format('Y-m-d');
+    foreach (['morning', 'afternoon'] as $time) {
+        Appointment::factory(5)->create([...$validPayload(), 'preferred_date' => $date, 'preferred_time' => $time, 'status' => 'pending']);
+    }
+    $this->getJson("/api/v1/appointments/availability?date={$date}")
+        ->assertOk()->assertJsonPath('next_available.date', now()->addDays(8)->format('Y-m-d'))
+        ->assertJsonPath('next_available.time', 'morning');
 });

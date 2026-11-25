@@ -227,6 +227,12 @@
                 <td class="bg-pale" style="background:#FAFAF8 !important; border:1px solid #e5e7eb; padding:7px 16px; font-size:8.5px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:#777;">Subtotal</td>
                 <td style="border:1px solid #e5e7eb; padding:7px 16px; text-align:right; font-weight:600; color:#222; background:#fff;">₱{{ number_format($subtotal, 2) }}</td>
             </tr>
+            @foreach($quotation->charges ?? [] as $charge)
+            <tr>
+                <td style="border:1px solid #e5e7eb; padding:7px 16px;">{{ $charge['name'] }}</td>
+                <td style="border:1px solid #e5e7eb; padding:7px 16px; text-align:right;">₱{{ number_format((float) $charge['amount'], 2) }}</td>
+            </tr>
+            @endforeach
             @if($discount > 0)
             <tr>
                 <td class="bg-pale" style="background:#FAFAF8 !important; border:1px solid #e5e7eb; padding:7px 16px; font-size:8.5px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:#b91c1c;">Discount</td>

@@ -24,6 +24,7 @@ class QuotationService
             $quotation = Quotation::create([
                 'appointment_id' => $data['appointment_id'],
                 'notes'          => $data['notes'] ?? null,
+                'charges'        => $data['charges'] ?? [],
                 'discount'       => $data['discount'] ?? 0,
                 'expires_at'     => $data['expires_at'] ?? null,
             ]);
@@ -54,6 +55,7 @@ class QuotationService
         $quotation = DB::transaction(function () use ($quotation, $data) {
             $quotation->update([
                 'notes'    => $data['notes'] ?? null,
+                'charges'  => $data['charges'] ?? $quotation->charges ?? [],
                 'discount' => $data['discount'] ?? 0,
                 'expires_at' => $data['expires_at'] ?? null,
             ]);

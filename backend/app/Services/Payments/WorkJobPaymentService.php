@@ -571,7 +571,9 @@ class WorkJobPaymentService
             ->where('status', 'approved')
             ->sum(fn ($item) => (float) $item->total_amount);
 
-        return max($subtotal - (float) ($workJob->quotation->discount ?? 0), 0);
+        $charges = collect($workJob->quotation->charges ?? [])->sum(fn ($charge) => (float) $charge['amount']);
+
+        return max($subtotal + $charges - (float) ($workJob->quotation->discount ?? 0), 0);
     }
 
     private function paidPayments(WorkJob $workJob)

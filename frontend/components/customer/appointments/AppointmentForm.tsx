@@ -224,6 +224,7 @@ export default function AppointmentForm({
 
         <div className="mt-4">
           <BookingScheduleFields
+            currentSlot={appointment ? { date: appointment.preferred_date, time: appointment.preferred_time } : undefined}
             preferredDate={data.preferred_date}
             preferredTime={data.preferred_time}
             dateError={errors.preferred_date}

@@ -17,6 +17,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   createAppointmentQuotation,
@@ -50,12 +51,14 @@ export default function AdminQuotationEditor({
   const [products, setProducts] = useState<Product[]>([]);
   const [sheetContent, setSheetContent] = useState<HTMLDivElement | null>(null);
   const [items, setItems] = useState<AdminLineItem[]>([]);
+  const [tab, setTab] = useState<"items" | "charges">("items");
+  const [charges, setCharges] = useState<{ name: string; amount: string }[]>([]);
   const [notes, setNotes] = useState(appointment.quotation?.notes ?? "");
   const [expiresAt, setExpiresAt] = useState(appointment.quotation?.expires_at ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const grandTotal = useMemo(() => items.reduce((sum, item) => sum + Number(item.total_amount || 0), 0), [items]);
+  const grandTotal = useMemo(() => items.reduce((sum, item) => sum + Number(item.total_amount || 0), 0) + charges.reduce((sum, charge) => sum + (Number(charge.amount) || 0), 0), [items, charges]);
 
   useEffect(() => {
     appointmentRef.current = appointment;
@@ -92,6 +95,8 @@ export default function AdminQuotationEditor({
             ? customerItemsToLineItems(currentAppointment.quotation.items, availableProducts)
             : [makeAdminLineItem()],
         );
+        setCharges((currentAppointment.quotation?.charges ?? []).map((charge) => ({ name: charge.name, amount: String(charge.amount) })));
+        setTab("items");
         setNotes(currentAppointment.quotation?.notes ?? "");
         setExpiresAt(currentAppointment.quotation?.expires_at ?? "");
         setErrors({});
@@ -119,6 +124,7 @@ export default function AdminQuotationEditor({
         ? customerItemsToLineItems(appointment.quotation.items, products)
         : [makeAdminLineItem()],
     );
+    setCharges((appointment.quotation?.charges ?? []).map((charge) => ({ name: charge.name, amount: String(charge.amount) })));
     setNotes(appointment.quotation?.notes ?? "");
     setExpiresAt(appointment.quotation?.expires_at ?? "");
     setErrors({});
@@ -126,7 +132,11 @@ export default function AdminQuotationEditor({
 
   async function save() {
     const nextErrors = validateLineItems(items);
+    if (charges.some((charge) => !charge.name.trim() || charge.amount.trim() === "" || !Number.isFinite(Number(charge.amount)) || Number(charge.amount) < 0)) {
+      nextErrors.charges = "Enter a name and a valid amount for each charge.";
+    }
     if (Object.keys(nextErrors).length > 0) {
+      setTab(nextErrors.charges && Object.keys(nextErrors).length === 1 ? "charges" : "items");
       setErrors(nextErrors);
       return;
     }
@@ -134,8 +144,9 @@ export default function AdminQuotationEditor({
     setSaving(true);
     try {
       const payload = items.map(lineItemToPayload);
-      if (appointment.quotation) await updateAppointmentQuotation(appointment.quotation.id, payload, notes, expiresAt);
-      else await createAppointmentQuotation(appointment.id, payload, notes, expiresAt);
+      const chargePayload = charges.map((charge) => ({ name: charge.name.trim(), amount: Number(charge.amount) }));
+      if (appointment.quotation) await updateAppointmentQuotation(appointment.quotation.id, payload, notes, expiresAt, chargePayload);
+      else await createAppointmentQuotation(appointment.id, payload, notes, expiresAt, chargePayload);
       onSaved();
       onOpenChange(false);
     } finally {
@@ -205,7 +216,12 @@ export default function AdminQuotationEditor({
 
             <Separator />
 
-            <div className="space-y-3">
+            <div role="tablist" aria-label="Quotation sections" className="flex gap-2 border-b">
+              <button type="button" role="tab" aria-selected={tab === "items"} onClick={() => setTab("items")} className={`px-4 py-2 text-sm font-medium ${tab === "items" ? "border-b-2 border-primary text-primary" : "text-muted-foreground"}`}>Line Items ({items.length})</button>
+              <button type="button" role="tab" aria-selected={tab === "charges"} onClick={() => setTab("charges")} className={`px-4 py-2 text-sm font-medium ${tab === "charges" ? "border-b-2 border-primary text-primary" : "text-muted-foreground"}`}>Charges ({charges.length})</button>
+            </div>
+
+            {tab === "items" ? <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Package className="size-4 text-primary" />
@@ -236,7 +252,20 @@ export default function AdminQuotationEditor({
               </div>
             </div>
 
-            <PriceSummary items={items} />
+            : <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div><p className="text-sm font-semibold">Charges</p><p className="text-xs text-muted-foreground">Add delivery, installation, or other fees to this quotation.</p></div>
+                <Button type="button" variant="outline" size="sm" onClick={() => setCharges((current) => [...current, { name: "", amount: "" }])}><Plus className="mr-1.5 size-3.5" />Add Charge</Button>
+              </div>
+              {errors.charges && <p className="text-xs text-destructive">{errors.charges}</p>}
+              {charges.length === 0 && <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No charges added.</p>}
+              {charges.map((charge, index) => <div key={index} className="grid items-end gap-3 rounded-lg border p-4 sm:grid-cols-[1fr_200px_auto]">
+                <label className="space-y-1 text-xs font-semibold"><span>Charge name</span><Input value={charge.name} maxLength={255} placeholder="e.g. Installation" onChange={(event) => setCharges((current) => current.map((entry, i) => i === index ? { ...entry, name: event.target.value } : entry))} /></label>
+                <label className="space-y-1 text-xs font-semibold"><span>Amount (₱)</span><Input type="number" min="0" step="0.01" value={charge.amount} onChange={(event) => setCharges((current) => current.map((entry, i) => i === index ? { ...entry, amount: event.target.value } : entry))} /></label>
+                <Button type="button" variant="outline" onClick={() => setCharges((current) => current.filter((_, i) => i !== index))}>Remove</Button>
+              </div>)}
+            </div>}
+            <PriceSummary items={items} charges={charges} />
           </div>
         )}
 
@@ -257,8 +286,8 @@ export default function AdminQuotationEditor({
   );
 }
 
-function PriceSummary({ items }: { items: AdminLineItem[] }) {
-  const grandTotal = items.reduce((sum, item) => sum + Number(item.total_amount || 0), 0);
+function PriceSummary({ items, charges }: { items: AdminLineItem[]; charges: { name: string; amount: string }[] }) {
+  const grandTotal = items.reduce((sum, item) => sum + Number(item.total_amount || 0), 0) + charges.reduce((sum, charge) => sum + (Number(charge.amount) || 0), 0);
 
   return (
     <div className="rounded-lg border bg-muted/40 p-4">
@@ -273,6 +302,7 @@ function PriceSummary({ items }: { items: AdminLineItem[] }) {
             <span className="ml-2 shrink-0 font-medium">₱{fmtPeso(item.total_amount)}</span>
           </div>
         ) : null)}
+        {charges.map((charge, index) => <div key={index} className="flex justify-between text-sm"><span className="text-muted-foreground">{charge.name || "Unnamed charge"}</span><span>₱{fmtPeso(Number(charge.amount) || 0)}</span></div>)}
         <Separator className="my-2" />
         <div className="flex items-center justify-between">
           <span className="text-sm font-semibold">Grand Total</span>

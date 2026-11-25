@@ -154,6 +154,9 @@ class CustomerAppointmentController extends Controller
         $appointment = DB::transaction(function () use ($appointment, $request) {
             $validated = $request->validated();
 
+            if (($validated['preferred_date'] ?? $appointment->preferred_date) !== $appointment->preferred_date || ($validated['preferred_time'] ?? $appointment->preferred_time) !== $appointment->preferred_time) {
+                app(\App\Services\AppointmentAvailability::class)->lockAndEnsure($validated['preferred_date'], $validated['preferred_time'], $appointment->id);
+            }
             $appointment->update(Arr::except($validated, ['items']));
 
             if (!empty($validated['items'])) {

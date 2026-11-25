@@ -12,6 +12,7 @@ use App\Http\Controllers\Appointments\RescheduleAppointmentController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('appointments')->group(function () {
+    Route::get('/availability', [\App\Http\Controllers\Appointments\AppointmentAvailabilityController::class, 'show']);
     Route::post('/', [AppointmentController::class, 'store'])
         ->middleware('throttle:public-booking');
 

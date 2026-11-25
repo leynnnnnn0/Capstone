@@ -137,6 +137,9 @@ export default function CustomerQuoteSummary({
 
       <div className="space-y-3">
         <SummaryRow label="All items subtotal" value={formatPeso(quotation.subtotal)} />
+        {(quotation.charges ?? []).map((charge, index) => (
+          <SummaryRow key={index} label={charge.name} value={formatPeso(Number(charge.amount))} />
+        ))}
         {quotation.discount > 0 && (
           <SummaryRow label="Discount" value={`-${formatPeso(quotation.discount)}`} />
         )}

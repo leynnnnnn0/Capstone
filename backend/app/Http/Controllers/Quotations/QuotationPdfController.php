@@ -21,8 +21,8 @@ class QuotationPdfController extends Controller
             ->values();
 
         $subtotal = $approvedItems->sum(fn ($item) => (float) $item->total_amount);
-        $discount = min((float) ($quotation->discount ?? 0), $subtotal);
-        $total = $subtotal - $discount;
+        $discount = min((float) ($quotation->discount ?? 0), $subtotal + collect($quotation->charges ?? [])->sum(fn ($charge) => (float) $charge['amount']));
+        $total = $subtotal + collect($quotation->charges ?? [])->sum(fn ($charge) => (float) $charge['amount']) - $discount;
 
         return Pdf::view('pdf.quotation', [
             'quotation' => $quotation,

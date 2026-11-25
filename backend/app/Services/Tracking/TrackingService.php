@@ -153,6 +153,7 @@ class TrackingService
         if (!$quotation) return 0;
 
         $subtotal = $quotation->quotation_items->sum(fn($item) => (float) $item->total_amount);
-        return max(0, $subtotal - (float) ($quotation->discount ?? 0));
+        $charges = collect($quotation->charges ?? [])->sum(fn ($charge) => (float) $charge['amount']);
+        return max(0, $subtotal + $charges - (float) ($quotation->discount ?? 0));
     }
 }

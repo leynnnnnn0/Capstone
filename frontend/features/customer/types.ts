@@ -249,6 +249,8 @@ export type CustomerQuotation = {
   expires_at: string | null;
   discount: number;
   subtotal: number;
+  charges?: { name: string; amount: number }[];
+  charges_total?: number;
   total: number;
   signature_status?: "unsigned" | "signed" | "needs_resign";
   customer_signed_at?: string | null;

@@ -17,6 +17,9 @@ class UpdateQuotationRequest extends FormRequest
         return [
             'notes'    => ['nullable', 'string', 'max:2000'],
             'discount' => ['nullable', 'numeric', 'min:0'],
+            'charges' => ['sometimes', 'array', 'max:50'],
+            'charges.*.name' => ['required', 'string', 'max:255'],
+            'charges.*.amount' => ['required', 'numeric', 'min:0', 'max:999999999.99'],
             'expires_at' => ['nullable', 'date_format:Y-m-d'],
 
             'items'                                               => ['required', 'array', 'min:1'],
