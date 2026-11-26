@@ -60,7 +60,6 @@ export default function TrackPage() {
       <Navbar />
 
       <PublicPageHero
-        eyebrow="Request tracking"
         title={<>Follow every<br />project update.</>}
         description="Enter your appointment or work job number to check its current status, schedule, and quotation details."
       />

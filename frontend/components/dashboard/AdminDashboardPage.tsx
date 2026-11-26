@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+
 import AdminSummaryCard from "@/components/admin/AdminSummaryCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -47,6 +48,7 @@ import { fetchAdminWorkJobs } from "@/features/admin-work-jobs/admin-work-job-ap
 import type { AdminWorkJob } from "@/features/admin-work-jobs/types";
 import type { CustomerQuotationItem } from "@/features/customer/types";
 import { useRealtimeRefresh } from "@/hooks/use-realtime";
+import router from "next/dist/shared/lib/router/router";
 
 const statusChartConfig = {
   count: { label: "Appointments", color: "var(--primary)" },
@@ -69,6 +71,7 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
   const [payments, setPayments] = useState<AdminPayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
+
 
   useEffect(() => {
     let active = true;
@@ -105,6 +108,8 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
     return <AdminDashboardSkeleton />;
   }
 
+
+
   return (
     <div className="space-y-6">
       <section className="flex flex-col gap-5 pb-2 sm:gap-8 lg:flex-row lg:items-center lg:justify-between">
@@ -131,8 +136,8 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
         <div className="grid gap-3">
           <TooltipProvider>
             <MetricCard
-              featured
-              className="staff-review-metric"
+              featured 
+              className="staff-review-metric cursor-pointer"
               title="Pending Review"
               value={metrics.pendingAppointments.toString()}
               description="awaiting admin confirmation"
@@ -448,7 +453,7 @@ function MetricCard({
   icon: typeof Wrench;
   tooltip: string;
   featured?: boolean;
-  className?: string;
+    className?: string;
 }) {
   return (
     <UiTooltip>

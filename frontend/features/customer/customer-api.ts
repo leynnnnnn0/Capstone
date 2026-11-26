@@ -82,7 +82,7 @@ export function approveCustomerQuotation(appointmentId: number, itemIds: number[
 
 export function signCustomerQuotation(
   quotationId: string | number,
-  payload: { signer_name: string; signature: string },
+  payload: { signer_name: string; signature: string; privacy_acknowledged: boolean },
 ) {
   return api<ResourceResponse<CustomerQuotation>>(`/api/v1/customer/quotations/${quotationId}/sign`, {
     method: "POST",

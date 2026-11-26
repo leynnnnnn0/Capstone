@@ -14,6 +14,7 @@ const PUBLIC_ROUTES = [
   "/ar",
   "/get-quote",
   "/track",
+  "/test"
 ];
 
 const CUSTOMER_ROUTES = ["/account"];

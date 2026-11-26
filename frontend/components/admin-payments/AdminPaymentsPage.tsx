@@ -289,8 +289,7 @@ export default function AdminPaymentsPage() {
       <section className="space-y-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Transactions</p>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight text-foreground">Payment history</h2>
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">Payment history</h2>
           </div>
           <div className="flex min-w-0 items-center gap-2 lg:w-[40rem]">
           <AdminTableSearch value={search} onChange={setSearch} placeholder="Search payment #, capture ID, customer, work job..." />

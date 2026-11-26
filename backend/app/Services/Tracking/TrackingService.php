@@ -41,11 +41,6 @@ class TrackingService
         return [
             'type' => 'appointment',
             'reference_number' => $appointment->appointment_number,
-            'first_name' => $appointment->first_name,
-            'full_name' => "{$appointment->first_name} {$appointment->last_name}",
-            'phone_number' => $appointment->phone_number,
-            'email' => $appointment->email,
-            'address' => $appointment->address,
             'status' => $appointment->status->value,
             'preferred_date' => $appointment->preferred_date,
             'preferred_time' => $appointment->preferred_time,
@@ -53,7 +48,6 @@ class TrackingService
             'appointment_time_from' => $appointment->appointment_time_from,
             'appointment_time_until' => $appointment->appointment_time_until,
             'service_type' => $appointment->service_type,
-            'additional_notes' => $appointment->additional_notes,
             'has_quotation' => $quotation !== null,
             'items' => $this->items($items),
             'grand_total' => $this->grandTotal($quotation),
@@ -90,17 +84,11 @@ class TrackingService
         return [
             'type' => 'work_job',
             'reference_number' => $workJob->work_job_number,
-            'first_name' => $workJob->first_name,
-            'full_name' => $workJob->full_name,
-            'phone_number' => $workJob->phone_number,
-            'email' => $workJob->email,
-            'address' => $workJob->address,
             'status' => $workJob->status->value,
             'scheduled_date' => $workJob->scheduled_date,
             'scheduled_time_from' => $workJob->scheduled_time_from,
             'scheduled_time_until' => $workJob->scheduled_time_until,
             'service_type' => $workJob->service_type,
-            'notes' => $workJob->notes,
             'has_quotation' => $quotation !== null,
             'items' => $this->items($items),
             'grand_total' => $this->grandTotal($quotation),
@@ -138,14 +126,19 @@ class TrackingService
     private function size($item): ?string
     {
         if ($item->width && $item->height) {
-            return "{$item->width} x {$item->height}";
+            return $this->centimeters($item->width).' x '.$this->centimeters($item->height).' cm';
         }
 
         if ($item->width) {
-            return (string) $item->width;
+            return $this->centimeters($item->width).' cm';
         }
 
         return null;
+    }
+
+    private function centimeters($meters): string
+    {
+        return rtrim(rtrim(number_format((float) $meters * 100, 2, '.', ''), '0'), '.');
     }
 
     private function grandTotal($quotation): float

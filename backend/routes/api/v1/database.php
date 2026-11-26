@@ -3,6 +3,9 @@
 use App\Http\Controllers\Database\DatabaseBackupController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('database/backups/count', [DatabaseBackupController::class, 'count'])
+    ->middleware(['auth:sanctum', 'role:admin', 'permission:database.manage']);
+
 Route::middleware(['auth:sanctum', 'role:admin', 'permission:database.manage', 'password.confirmed'])
     ->prefix('database/backups')
     ->group(function () {

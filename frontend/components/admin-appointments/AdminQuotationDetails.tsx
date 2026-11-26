@@ -331,11 +331,13 @@ function QuotationItemCard({
           <div className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${isApproved ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300" : "bg-primary/10 text-primary"}`}>
             {index + 1}
           </div>
-          {cover && (
-            <div className="relative size-14 shrink-0 overflow-hidden rounded-md border bg-muted sm:size-24">
+          <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted sm:size-24">
+            {cover ? (
               <Image src={cover} alt={item.product?.name ?? item.name} fill unoptimized className="object-contain" />
-            </div>
-          )}
+            ) : (
+              <ImageIcon className="size-5 text-muted-foreground sm:size-7" aria-label="No product image available" />
+            )}
+          </div>
           <div className="min-w-0">
             <p className="text-sm leading-tight font-semibold">{item.name}</p>
             {item.description && <p className="mt-0.5 text-xs text-muted-foreground">{item.description}</p>}

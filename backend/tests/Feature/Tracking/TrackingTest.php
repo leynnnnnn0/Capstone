@@ -46,8 +46,8 @@ it('tracks an appointment by appointment number', function () {
         'quotation_id' => $quotation->id,
         'product_id' => $product->id,
         'name' => 'Sliding Door',
-        'width' => 120,
-        'height' => 240,
+        'width' => 1.2,
+        'height' => 2.4,
         'pieces' => 1,
         'total_amount' => 6000,
     ]);
@@ -64,8 +64,15 @@ it('tracks an appointment by appointment number', function () {
         ->assertOk()
         ->assertJsonPath('data.type', 'appointment')
         ->assertJsonPath('data.reference_number', $appointment->appointment_number)
-        ->assertJsonPath('data.full_name', 'Juan Dela Cruz')
+        ->assertJsonMissingPath('data.first_name')
+        ->assertJsonMissingPath('data.full_name')
+        ->assertJsonMissingPath('data.phone_number')
+        ->assertJsonMissingPath('data.email')
+        ->assertJsonMissingPath('data.address')
+        ->assertJsonMissingPath('data.additional_notes')
+        ->assertJsonMissingPath('data.notes')
         ->assertJsonPath('data.items.0.name', 'Sliding Door')
+        ->assertJsonPath('data.items.0.size', '120 x 240 cm')
         ->assertJsonPath('data.items.0.options.0', 'Tempered Glass')
         ->assertJsonPath('data.grand_total', 5900)
         ->assertJsonPath('data.workers.0', $worker->full_name)
@@ -90,7 +97,13 @@ it('tracks a work job by work job number', function () {
         ->assertOk()
         ->assertJsonPath('data.type', 'work_job')
         ->assertJsonPath('data.reference_number', $workJob->work_job_number)
-        ->assertJsonPath('data.full_name', 'Maria Santos')
+        ->assertJsonMissingPath('data.first_name')
+        ->assertJsonMissingPath('data.full_name')
+        ->assertJsonMissingPath('data.phone_number')
+        ->assertJsonMissingPath('data.email')
+        ->assertJsonMissingPath('data.address')
+        ->assertJsonMissingPath('data.additional_notes')
+        ->assertJsonMissingPath('data.notes')
         ->assertJsonPath('data.items.0.name', 'Window');
 });
 

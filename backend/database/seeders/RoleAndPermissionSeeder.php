@@ -43,10 +43,12 @@ class RoleAndPermissionSeeder extends Seeder
     ];
 
     public const ROLES = [
-        'admin' => self::PERMISSIONS,
+        'admin' => [
+            'dashboard.view', 'users.view', 'users.create', 'users.update', 'users.delete',
+            'roles.view', 'roles.manage', 'audits.view', 'database.manage',
+        ],
         'owner' => [
             'dashboard.view',
-            'users.view',
             'products.view',
             'products.manage',
             'appointments.view',

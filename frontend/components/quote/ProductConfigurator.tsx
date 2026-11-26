@@ -464,6 +464,8 @@ function ProductIdentity({ product }: { product: Product }) {
         <img
           src={image}
           alt={product.name}
+          loading="lazy"
+          decoding="async"
           className="h-12 w-12 flex-shrink-0 rounded-xl bg-slate-50 object-contain p-1"
         />
       ) : (

@@ -57,7 +57,7 @@ export function QuoteSummaryDrawer({
       >
         <DrawerHeader className="ar-drawer-header">
           <div>
-            <p className="ar-drawer-eyebrow">Project estimate</p>
+
             <DrawerTitle>Quote Summary</DrawerTitle>
             <DrawerDescription>
               Tap an AR item to go back and modify it.
@@ -206,7 +206,7 @@ export function ExitPromptDrawer({
       >
         <DrawerHeader className="ar-drawer-header">
           <div>
-            <p className="ar-drawer-eyebrow">Before you leave</p>
+
             <DrawerTitle>Keep your quote items?</DrawerTitle>
             <DrawerDescription>
               You have {itemCount} item{itemCount === 1 ? "" : "s"} in this AR
@@ -306,7 +306,7 @@ export function ProductCatalogDrawer({
       >
         <DrawerHeader className="ar-drawer-header">
           <div>
-            <p className="ar-drawer-eyebrow">AR product library</p>
+
             <DrawerTitle>
               {detailModel ? detailModel.label : "Discover products"}
             </DrawerTitle>

@@ -219,9 +219,6 @@ function StaffLoginForm() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-3">
                     <Label htmlFor="password" className="text-sm font-semibold text-[#26394d]">Password</Label>
-                    <Link href="/forgot-password" className="text-xs font-semibold text-[#608db9] transition-colors hover:text-[#365f87]">
-                      Forgot password?
-                    </Link>
                   </div>
                   <div className="relative">
                     <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#7890a5]" />

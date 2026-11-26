@@ -137,7 +137,6 @@ export default function GetQuotePage() {
       <Navbar />
 
       <PublicPageHero
-        eyebrow="Free inspection included"
         title={<>Build your quote,<br />one product at a time.</>}
         description="Configure the products your project needs. Dimensions and options stay together in one clear request."
         aside={

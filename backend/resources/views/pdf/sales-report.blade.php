@@ -1,5 +1,7 @@
 @php
     $summary = $report['summary'];
+    $logoPath = public_path('images/sog-logo.png');
+    $logo = is_file($logoPath) ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath)) : null;
     $filters = $report['filters'];
     $money = fn ($value) => 'PHP ' . number_format((float) $value, 2);
     $date = fn ($value) => $value ? \Carbon\CarbonImmutable::parse($value)->format('M j, Y g:i A') : '-';
@@ -11,117 +13,58 @@
     <meta charset="utf-8">
     <title>SOG Sales Report</title>
     <style>
-        @page { margin: 16mm 14mm; }
+        @page { size: A4; margin: 12mm; }
         * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            color: #111827;
-            font-family: Arial, sans-serif;
-            font-size: 11px;
-            line-height: 1.45;
-        }
-        h1, h2, h3, p { margin: 0; }
-        h1 { font-size: 24px; letter-spacing: -0.02em; }
-        h2 {
-            margin-bottom: 8px;
-            color: #608DB9;
-            font-size: 12px;
-            letter-spacing: 0.16em;
-            text-transform: uppercase;
-        }
-        .muted { color: #6b7280; }
-        .header {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 24px;
-            border-bottom: 2px solid #608DB9;
-            padding-bottom: 14px;
-            margin-bottom: 18px;
-        }
-        .filters {
-            color: #475569;
-            text-align: right;
-            white-space: nowrap;
-        }
-        .summary {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-            margin-bottom: 20px;
-        }
-        .card {
-            border: 1px solid #dbe3ee;
-            border-radius: 8px;
-            padding: 10px;
-        }
-        .card .label {
-            color: #64748b;
-            font-size: 8px;
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-        }
-        .card .value {
-            margin-top: 4px;
-            font-size: 15px;
-            font-weight: 700;
-        }
-        section { margin-bottom: 20px; break-inside: avoid; }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        th, td {
-            border-bottom: 1px solid #e2e8f0;
-            padding: 7px 6px;
-            text-align: left;
-            vertical-align: top;
-        }
-        th {
-            background: #f8fafc;
-            color: #475569;
-            font-size: 8px;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-        }
-        .right { text-align: right; }
-        .pill {
-            display: inline-block;
-            border: 1px solid #bfdbfe;
-            border-radius: 999px;
-            color: #2563eb;
-            padding: 1px 7px;
-            font-size: 9px;
-            font-weight: 700;
-        }
-        .two-col {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 14px;
-        }
-        .footer {
-            border-top: 1px solid #e2e8f0;
-            color: #94a3b8;
-            font-size: 9px;
-            padding-top: 10px;
-        }
+        html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        body { margin: 0; color: #111; font-family: Arial, sans-serif; font-size: 10px; line-height: 1.45; }
+        h1, h2, p { margin: 0; }
+        h1 { font-size: 23px; letter-spacing: -0.02em; }
+        h2 { color: #8b6508; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 8px; }
+        .muted { color: #777; }
+        .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; border-bottom: 3px solid #b8860b; padding-bottom: 14px; margin-bottom: 16px; }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .logo { width: 55px; height: 55px; object-fit: contain; }
+        .brand-name { font-size: 15px; font-weight: 600; }
+        .report-title { text-align: right; }
+        .report-title p { margin-top: 3px; }
+        .filters { display: flex; gap: 22px; color: #555; margin-bottom: 16px; font-size: 9px; }
+        .filters strong { color: #111; }
+        .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 20px; }
+        .card { border: 1px solid #e7e3da; border-radius: 5px; padding: 10px; background: #fafaf8; break-inside: avoid; }
+        .card:first-child { border-top: 3px solid #b8860b; padding-top: 8px; }
+        .card .label { color: #777; font-size: 8px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+        .card .value { margin-top: 4px; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+        section { margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        thead { display: table-header-group; }
+        tr { break-inside: avoid; page-break-inside: avoid; }
+        th, td { border-bottom: 1px solid #e8e8e5; padding: 7px 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+        th { background: #111; color: #fff; font-size: 8px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+        .right { text-align: right; white-space: nowrap; }
+        .pill { display: inline-block; border: 1px solid #e2cf9f; border-radius: 12px; color: #8b6508; padding: 1px 6px; font-size: 9px; font-weight: 700; }
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .footer { border-top: 1px solid #e5e5e5; color: #888; font-size: 9px; padding-top: 10px; }
     </style>
 </head>
 <body>
     <header class="header">
-        <div>
+        <div class="brand">
+            @if ($logo)<img class="logo" src="{{ $logo }}" alt="SOG logo">@endif
+            <div>
+                <div class="brand-name">SOG Glass &amp; Aluminum Services</div>
+                <p class="muted">Sales and payment records</p>
+            </div>
+        </div>
+        <div class="report-title">
             <h1>Sales Report</h1>
-            <p class="muted">SOG Glass & Aluminum</p>
             <p class="muted">Generated {{ $generatedAt->format('M j, Y g:i A') }}</p>
         </div>
-        <div class="filters">
-            <div><strong>From:</strong> {{ $filters['date_from'] ?: 'All' }}</div>
-            <div><strong>To:</strong> {{ $filters['date_to'] ?: 'All' }}</div>
-            <div><strong>Grouped:</strong> {{ ucfirst($filters['group_by'] ?? 'day') }}</div>
-        </div>
     </header>
+    <div class="filters">
+        <div><strong>From:</strong> {{ $filters['date_from'] ?: 'All' }}</div>
+        <div><strong>To:</strong> {{ $filters['date_to'] ?: 'All' }}</div>
+        <div><strong>Grouped:</strong> {{ ucfirst($filters['group_by'] ?? 'day') }}</div>
+    </div>
 
     <section class="summary">
         <div class="card"><div class="label">Net Sales</div><div class="value">{{ $money($summary['net_sales']) }}</div></div>

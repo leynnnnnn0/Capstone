@@ -36,6 +36,8 @@ export default function VariantPicker({
                 <img
                   src={image}
                   alt={variantLabel(variant)}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-contain"
                 />
               </div>

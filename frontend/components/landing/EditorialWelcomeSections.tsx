@@ -196,20 +196,6 @@ const faqs = [
   },
 ];
 
-function Eyebrow({ children, light = false }: { children: React.ReactNode; light?: boolean }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] sm:text-xs",
-        light ? "text-white/60" : "text-[#667584]",
-      )}
-    >
-      <span className={cn("h-1.5 w-1.5 rounded-full", light ? "bg-[#c8dae8]" : "bg-[#608db9]")} />
-      {children}
-    </span>
-  );
-}
-
 function SectionHeading({ children, light = false }: { children: React.ReactNode; light?: boolean }) {
   return (
     <h2
@@ -434,7 +420,7 @@ export function ProcessAndStatsSection() {
           </div>
 
           <div className="mt-20 border-t border-white/15 pt-16 lg:mt-28 lg:pt-20">
-            <Eyebrow light>Service at a glance</Eyebrow>
+
             <dl className="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4 lg:gap-8">
               {stats.map(([value, label], index) => (
                 <motion.div
@@ -629,7 +615,7 @@ export function BookingIntro() {
       <div className="rounded-[2rem] bg-[#eaf2f8] px-5 py-16 sm:px-10 sm:py-20 lg:px-16">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <Eyebrow>Start your project</Eyebrow>
+
             <h2 className="mt-4 max-w-4xl text-[clamp(2.75rem,6vw,6.5rem)] font-medium leading-[0.9] tracking-[-0.06em] text-[#101820]">
               Ready for a clearer plan?
             </h2>

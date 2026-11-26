@@ -1,3 +1,4 @@
+import { formatTime } from "@/lib/format-time";
 import { minimumBookingDate } from "@/features/booking/booking-utils";
 import { CustomerStatus, customerStatusOptions } from "@/features/customer/status";
 import type { AdminAppointment, AdminAppointmentForm, AdminAppointmentStatus } from "./types";
@@ -67,12 +68,7 @@ export function formatAdminDate(value?: string | null) {
 }
 
 export function formatAdminTime(value?: string | null) {
-  if (!value) return "";
-  const [hour = "0", minute = "00"] = value.split(":");
-  const date = new Date();
-  date.setHours(Number(hour), Number(minute), 0, 0);
-
-  return date.toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" });
+  return formatTime(value);
 }
 
 export function appointmentSchedule(appointment: AdminAppointment) {

@@ -18,13 +18,6 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Shared frontend API client.
- *
- * It normalizes the backend base URL, sends cookies for Sanctum auth, adds JSON
- * headers for normal requests, leaves FormData headers alone for uploads, and
- * redirects authenticated screens to /login when the session expires.
- */
 export async function api<T = unknown>(
   endpoint: string,
   options: ApiOptions = {},
@@ -36,7 +29,7 @@ export async function api<T = unknown>(
 
   const res = await fetch(`${API_BASE}${normalizedEndpoint}`, {
     ...requestOptions,
-    credentials: "include", // CRITICAL: sends the httpOnly cookie
+    credentials: "include", 
     headers: {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
       Accept: "application/json",
@@ -45,7 +38,6 @@ export async function api<T = unknown>(
   });
 
   if (res.status === 401 && !skipAuth) {
-    // Token expired or invalid — redirect to login
     if (typeof window !== "undefined") {
       window.location.href = "/login";
     }
@@ -60,3 +52,6 @@ export async function api<T = unknown>(
 
   return res.json();
 }
+
+
+

@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import type React from "react";
 
+import PrivacyAcknowledgement from "@/components/privacy/PrivacyAcknowledgement";
 import BookingScheduleFields from "@/components/booking/BookingScheduleFields";
 import DisabledSubmitTooltip from "@/components/form/DisabledSubmitTooltip";
 import NameInput from "@/components/form/NameInput";
@@ -74,6 +75,7 @@ export default function QuoteCheckoutForm({
 }) {
   const [data, setData] = useState<QuoteCheckoutFields>(() => createDefaultForm());
   const [errors, setErrors] = useState<QuoteFormErrors>({});
+  const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<AppointmentQuoteResponse | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -83,7 +85,9 @@ export default function QuoteCheckoutForm({
     ? "Your quote request is being submitted."
     : !data.consent
       ? "Please agree to be contacted before submitting your quote request."
-      : null;
+      : !privacyAcknowledged
+        ? "Please read and acknowledge the privacy notice."
+        : null;
 
   const setField = <K extends keyof QuoteCheckoutFields>(
     field: K,
@@ -100,6 +104,7 @@ export default function QuoteCheckoutForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!privacyAcknowledged) return;
 
     const parsed = parseQuoteCheckout(data);
     const nextErrors = parsed.success ? {} : validateQuoteCheckout(data);
@@ -287,6 +292,7 @@ export default function QuoteCheckoutForm({
                 regarding my appointment request and related services.
               </label>
             </div>
+            <PrivacyAcknowledgement checked={privacyAcknowledged} onChange={setPrivacyAcknowledged} />
             {errors.consent && <FieldError message={errors.consent} />}
           </div>
 

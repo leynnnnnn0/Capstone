@@ -42,6 +42,7 @@ type AdminAppointmentCalendarProps = {
   lockedMode?: CalendarMode;
   fitToContainer?: boolean;
   compact?: boolean;
+  colorByStatus?: boolean;
 };
 
 type CalendarRecordKind = "appointment" | "work_job";
@@ -85,6 +86,7 @@ export default function AdminAppointmentCalendar({
   lockedMode,
   fitToContainer = false,
   compact = false,
+  colorByStatus = false,
 }: AdminAppointmentCalendarProps) {
   const [mode, setMode] = useState<CalendarMode>(defaultMode);
   const [isMobile, setIsMobile] = useState(false);
@@ -231,7 +233,7 @@ export default function AdminAppointmentCalendar({
               buttonText={{ today: "Today", month: "Month", week: "Week", day: "Day", list: "List" }}
               events={activeMode === "appointments" ? appointmentEvents : activeMode === "work_jobs" ? workJobEvents : workerEvents}
               eventContent={(info) => {
-                if (activeMode === "workers") return <WorkerEventBlock info={info} />;
+                if (activeMode === "workers") return <WorkerEventBlock info={info} colorByStatus={colorByStatus} />;
                 if (activeMode === "work_jobs") return <WorkJobEventBlock info={info} onSelect={(id) => setSelectedRecord({ kind: "work_job", id })} />;
                 return <AppointmentEventBlock info={info} onSelect={(id) => setSelectedRecord({ kind: "appointment", id })} />;
               }}
@@ -251,7 +253,15 @@ export default function AdminAppointmentCalendar({
           </div>
         </div>
 
-        <CalendarLegend mode={activeMode} scheduledItems={scheduledItems} workerColorMap={workerColorMap} />
+        <CalendarLegend
+          mode={activeMode}
+          scheduledItems={scheduledItems}
+          workerColorMap={workerColorMap}
+          statusList={colorByStatus ? [...new Set([
+            ...scheduledAppointments.filter((item) => item.workers.length > 0).map((item) => item.status),
+            ...scheduledWorkJobs.filter((item) => item.workers.length > 0).map((item) => item.status),
+          ])] : undefined}
+        />
       </div>
 
       <AppointmentDetailsDrawer
@@ -294,12 +304,14 @@ function CalendarLegend({
   mode,
   scheduledItems,
   workerColorMap,
+  statusList,
 }: {
   mode: CalendarMode;
   scheduledItems: SlotItem[];
   workerColorMap: Map<number, WorkerColor>;
+  statusList?: string[];
 }) {
-  if (mode === "workers") {
+  if (mode === "workers" && !statusList) {
     return (
       <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
         {uniqueWorkers(scheduledItems).map((worker) => {
@@ -317,9 +329,9 @@ function CalendarLegend({
 
   return (
     <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-      {["pending", "confirmed", "in_progress", "completed", "cancelled"].map((status) => (
+      {(statusList ?? ["pending", "confirmed", "in_progress", "completed", "cancelled"]).map((status) => (
         <div key={status} className="flex items-center gap-1.5">
-          <span className={`size-2.5 rounded-full ${statusColors[status].dot}`} />
+          <span className={`size-2.5 rounded-full ${(statusColors[status] ?? statusColors.pending).dot}`} />
           <span>{adminStatusMeta[status as keyof typeof adminStatusMeta]?.label ?? labelize(status)}</span>
         </div>
       ))}
@@ -397,6 +409,7 @@ function toWorkerEvents(
         record_id: appointment.id,
         record_type_label: "Appointment",
         full_name: appointment.full_name,
+        status: appointment.status,
         worker_name: worker.full_name,
         time_from: appointment.appointment_time_from,
         time_until: appointment.appointment_time_until,
@@ -418,6 +431,7 @@ function toWorkerEvents(
         record_id: workJob.id,
         record_type_label: workJob.is_back_job ? "Back Job" : "Work Job",
         full_name: workJob.full_name,
+        status: workJob.status,
         worker_name: worker.full_name,
         time_from: workJob.scheduled_time_from,
         time_until: workJob.scheduled_time_until,
@@ -782,7 +796,7 @@ function GroupedEventBlock<T>({
   );
 }
 
-function WorkerEventBlock({ info }: { info: EventContentArg }) {
+function WorkerEventBlock({ info, colorByStatus }: { info: EventContentArg; colorByStatus: boolean }) {
   const props = info.event.extendedProps as {
     full_name: string;
     worker_name: string;
@@ -790,8 +804,9 @@ function WorkerEventBlock({ info }: { info: EventContentArg }) {
     time_from: string;
     time_until: string;
     workerColor: WorkerColor;
+    status: string;
   };
-  const color = props.workerColor;
+  const color = colorByStatus ? (statusColors[props.status] ?? statusColors.pending) : props.workerColor;
 
   return (
     <div className={`flex h-full w-full flex-col overflow-hidden rounded-md border-l-4 px-1.5 py-1 ${color.bg} ${color.border} ${color.text}`}>

@@ -19,11 +19,6 @@ export type TrackingRemark = {
 export type TrackingResult = {
   type: TrackingType;
   reference_number: string;
-  first_name: string;
-  full_name: string;
-  phone_number: string;
-  email: string | null;
-  address: string | null;
   status: string;
   preferred_date?: string | null;
   preferred_time?: string | null;
@@ -34,8 +29,6 @@ export type TrackingResult = {
   scheduled_time_from?: string | null;
   scheduled_time_until?: string | null;
   service_type: string | null;
-  additional_notes?: string | null;
-  notes?: string | null;
   has_quotation: boolean;
   items: TrackingItem[];
   grand_total: number;

@@ -172,8 +172,7 @@ export default function ProductList() {
       <section className="space-y-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Catalog</p>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight text-foreground">Product inventory</h2>
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">Product inventory</h2>
           </div>
           <div className="flex min-w-0 items-center gap-2 lg:w-[34rem]">
             <AdminTableSearch value={search} onChange={setSearch} placeholder="Search products..." />

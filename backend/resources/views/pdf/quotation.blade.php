@@ -66,10 +66,10 @@
 <div class="page-wrapper max-w-[860px] min-h-screen flex flex-col mx-auto px-12 py-10">
     @php
         $isSigned = $quotation->signatureStatus() === 'signed';
-        $signaturePath = $quotation->customer_signature_path
-            ? public_path('storage/' . $quotation->customer_signature_path)
-            : null;
-        $signatureExists = $signaturePath && file_exists($signaturePath);
+        $signatureDisk = \Illuminate\Support\Facades\Storage::disk('public');
+        $signaturePath = $quotation->customer_signature_path;
+        $signatureExists = $signaturePath && $signatureDisk->exists($signaturePath);
+        $signatureData = $signatureExists ? 'data:image/png;base64,' . base64_encode($signatureDisk->get($signaturePath)) : null;
     @endphp
 
     {{-- ══ HEADER ════════════════════════════════════════════════════════════ --}}
@@ -278,7 +278,7 @@
                 <div style="width:180px;">
                     <div style="border-bottom:1px solid #111; height:38px; margin-bottom:4px; display:flex; align-items:flex-end; justify-content:center;">
                         @if($isSigned && $signatureExists)
-                            <img src="{{ $signaturePath }}" alt="Customer signature" class="signature-img" />
+                            <img src="{{ $signatureData }}" alt="Customer signature" class="signature-img" />
                         @endif
                     </div>
                     <div style="font-size:8.5px; color:#aaa; letter-spacing:0.5px;">Signature</div>

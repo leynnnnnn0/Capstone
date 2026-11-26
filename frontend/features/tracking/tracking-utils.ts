@@ -1,3 +1,4 @@
+import { formatTime } from "@/lib/format-time";
 import type { TrackingType } from "./types";
 
 export const statusConfig: Record<string, { label: string; color: string; bg: string; dot: string }> = {
@@ -58,8 +59,8 @@ export function formatDate(value?: string | null) {
 
 export function formatDateTime(date?: string | null, from?: string | null, until?: string | null) {
   if (!date) return "-";
-  if (from && until) return `${formatDate(date)} · ${from} - ${until}`;
-  if (from) return `${formatDate(date)} · ${from}`;
+  if (from && until) return `${formatDate(date)} · ${formatTime(from)} - ${formatTime(until)}`;
+  if (from) return `${formatDate(date)} · ${formatTime(from)}`;
   return formatDate(date);
 }
 

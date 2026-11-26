@@ -1,12 +1,13 @@
 import Link from "next/link";
 
+import CustomerRecordProgress from "@/components/customer/shared/CustomerRecordProgress";
+import { CustomerStatus } from "@/features/customer/status";
 import StatusBadge from "@/components/tracking/StatusBadge";
 import type { TrackingResult } from "@/features/tracking/types";
 import {
   formatCurrency,
   formatDate,
   formatDateTime,
-  formatTrackingTimestamp,
   getStatus,
 } from "@/features/tracking/tracking-utils";
 
@@ -20,10 +21,6 @@ export default function TrackingResultCard({ result }: { result: TrackingResult 
       : null;
 
   const infoItems = [
-    { label: "Full Name", value: result.full_name },
-    { label: "Phone", value: result.phone_number },
-    { label: "Email", value: result.email || "-" },
-    { label: "Address", value: result.address || "-" },
     { label: "Service Type", value: result.service_type || "-" },
     ...(!isWorkJob && result.preferred_date
       ? [{ label: "Preferred Date", value: `${formatDate(result.preferred_date)} · ${result.preferred_time ?? ""}` }]
@@ -138,52 +135,26 @@ export default function TrackingResultCard({ result }: { result: TrackingResult 
         )}
 
         <div className="border-t border-[#dce4ea] px-4 py-5 sm:px-8 sm:py-6">
-          <p className="mb-4 text-[10px] font-bold uppercase tracking-widest text-slate-400">
-            Updates
-          </p>
-          <div className="space-y-3">
-            {result.remarks.length > 0 ? (
-              result.remarks.map((remark, index) => {
-                const remarkStatus = getStatus(remark.action);
-
-                return (
-                  <div key={`${remark.created_at}-${index}`} className="rounded-2xl border border-[#dce4ea] bg-[#f3f6f8] p-4">
-                    <div className="mb-2 flex flex-wrap items-center gap-2">
-                      <span className="text-[12px] font-bold text-slate-800">{remark.by}</span>
-                      <span
-                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold leading-none"
-                        style={{ background: remarkStatus.bg, color: remarkStatus.color }}
-                      >
-                        <span className="size-1.5 rounded-full opacity-85" style={{ background: remarkStatus.dot }} />
-                        {remarkStatus.label}
-                      </span>
-                      <span className="text-[10px] text-slate-400">
-                        {formatTrackingTimestamp(remark.created_at)}
-                      </span>
-                    </div>
-                    <p className="text-[13px] leading-relaxed text-slate-600">{remark.message}</p>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4">
-                <p className="text-[13px] font-semibold text-slate-700">No updates yet.</p>
-                <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-                  Updates from the SOG team will appear here once your request moves forward.
-                </p>
-              </div>
-            )}
-          </div>
+          {result.status === CustomerStatus.Cancelled || result.status === CustomerStatus.NoShow ? (
+            <p className="text-sm font-semibold text-rose-700">{status.label}</p>
+          ) : (
+            <CustomerRecordProgress
+              title={isWorkJob ? "Work job progress" : "Appointment progress"}
+              status={(result.status === CustomerStatus.Reopened ? CustomerStatus.Confirmed : result.status) as CustomerStatus}
+              statusLabel={status.label}
+              remarks={result.remarks}
+              stages={[
+                { status: CustomerStatus.Pending, label: "Requested" },
+                { status: CustomerStatus.Confirmed, label: "Confirmed" },
+                { status: CustomerStatus.OnTheWay, label: "On the way" },
+                { status: CustomerStatus.InProgress, label: "In progress" },
+                { status: CustomerStatus.Completed, label: "Completed" },
+              ]}
+            />
+          )}
         </div>
 
-        {(result.additional_notes || result.notes) && (
-          <div className="border-t border-slate-100 px-6 py-4">
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Notes</p>
-            <p className="text-[13px] leading-relaxed text-slate-600">
-              {result.additional_notes || result.notes}
-            </p>
-          </div>
-        )}
+
       </div>
       <div className="mt-6 text-center">
         <Link href="/get-quote" className="text-[12px] font-bold text-primary hover:underline">

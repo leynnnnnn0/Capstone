@@ -1,5 +1,7 @@
 "use client";
 
+import { formatTime } from "@/lib/format-time";
+
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, CheckCircle2, Clock, Loader2, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -280,7 +282,7 @@ export default function AdminScheduleForm({
           <div className="rounded-lg border text-sm">
             <ModalRow label="Customer" value={appointment.full_name} />
             <ModalRow label="Date" value={data.appointment_date || "-"} />
-            <ModalRow label="Time" value={`${data.appointment_time_from || "-"} - ${data.appointment_time_until || "-"}`} />
+            <ModalRow label="Time" value={`${formatTime(data.appointment_time_from) || "-"} - ${formatTime(data.appointment_time_until) || "-"}`} />
             <ModalRow label="Staff" value={selectedWorkerNames || "-"} />
           </div>
           <div className="space-y-1.5">

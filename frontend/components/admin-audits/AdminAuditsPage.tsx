@@ -7,7 +7,7 @@ import { FileClock, LogIn, RotateCcw, ShieldCheck, SlidersHorizontal } from "luc
 import AdminSummaryCard from "@/components/admin/AdminSummaryCard";
 import { AdminTableSearch } from "@/components/ui/admin-table-search";
 import { AdminMobileRecord, AdminMobileRecordDetail } from "@/components/ui/admin-mobile-record";
-import { Badge } from "@/components/ui/badge";
+import AuditEventBadge from "@/components/admin-audits/AuditEventBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DateField } from "@/components/ui/date-field";
@@ -86,8 +86,7 @@ export default function AdminAuditsPage() {
       <section className="space-y-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Activity</p>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight text-foreground">Audit records</h2>
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">Audit records</h2>
           </div>
           <div className="flex min-w-0 items-center gap-2 lg:w-[40rem]">
           <AdminTableSearch
@@ -203,7 +202,7 @@ export default function AdminAuditsPage() {
                   <TableSkeletonRows columns={7} />
                 ) : audits.length ? audits.map((audit) => (
                   <TableRow key={audit.id}>
-                    <TableCell><Badge variant="outline">{audit.event}</Badge></TableCell>
+                    <TableCell><AuditEventBadge event={audit.event} /></TableCell>
                     <TableCell className="text-sm">{audit.auditable_type} #{audit.auditable_id}</TableCell>
                     <TableCell className="text-sm">{audit.user?.name ?? "System"}</TableCell>
                     <TableCell className="max-w-[360px] truncate text-xs text-muted-foreground">
@@ -274,32 +273,32 @@ function AuditDate({ label, value, onChange }: { label: string; value: string; o
 
 function AuditCard({ audit }: { audit: AuditRecord }) {
   return (
-    <AdminMobileRecord>
-      <div className="flex items-start justify-between gap-3">
+    <AdminMobileRecord className="min-w-0">
+      <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
-          <Badge variant="outline">{audit.event}</Badge>
-          <p className="mt-2 truncate text-sm font-semibold">
+          <AuditEventBadge event={audit.event} />
+          <p className="mt-2 break-words text-sm font-semibold">
             {audit.auditable_type} #{audit.auditable_id}
           </p>
-          <p className="truncate text-xs text-muted-foreground">{audit.user?.name ?? "System"}</p>
+          <p className="break-words text-xs text-muted-foreground">{audit.user?.name ?? "System"}</p>
         </div>
         <Button asChild variant="outline" size="sm" className="shrink-0">
           <Link href={`/dashboard/audits/${audit.id}`}>View</Link>
         </Button>
       </div>
-      <div className="mt-3 grid gap-2 text-xs">
-        <AdminMobileRecordDetail>
+      <div className="mt-3 grid min-w-0 grid-cols-1 gap-2 text-xs">
+        <AdminMobileRecordDetail className="min-w-0">
           <p className="text-muted-foreground">Changes</p>
-          <p className="truncate font-medium">{Object.keys(audit.new_values ?? {}).join(", ") || "No changed values"}</p>
+          <p className="break-words [overflow-wrap:anywhere] font-medium">{Object.keys(audit.new_values ?? {}).join(", ") || "No changed values"}</p>
         </AdminMobileRecordDetail>
-        <div className="grid grid-cols-2 gap-2">
-          <AdminMobileRecordDetail>
+        <div className="grid min-w-0 grid-cols-1 gap-2 min-[400px]:grid-cols-2">
+          <AdminMobileRecordDetail className="min-w-0">
             <p className="text-muted-foreground">IP</p>
-            <p className="truncate font-medium">{audit.ip_address ?? "-"}</p>
+            <p className="break-words [overflow-wrap:anywhere] font-medium">{audit.ip_address ?? "-"}</p>
           </AdminMobileRecordDetail>
-          <AdminMobileRecordDetail>
+          <AdminMobileRecordDetail className="min-w-0">
             <p className="text-muted-foreground">Date</p>
-            <p className="truncate font-medium">{formatDate(audit.created_at)}</p>
+            <p className="break-words font-medium">{formatDate(audit.created_at)}</p>
           </AdminMobileRecordDetail>
         </div>
       </div>

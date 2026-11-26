@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware([
     'auth:sanctum',
-    'account.role:admin,owner,staff,customer',
+    'account.role:owner,staff,customer',
 ])->group(function () {
     Route::post('/ar-measurement-sessions', [
         ArMeasurementSessionController::class,
@@ -24,7 +24,7 @@ Route::middleware([
 
 Route::middleware([
     'auth:sanctum',
-    'account.role:admin,owner,staff',
+    'account.role:owner,staff',
 ])->group(function () {
     Route::get('/appointments/{appointment}/measurement-sessions', [
         ArMeasurementSessionController::class,

@@ -151,7 +151,7 @@ export function updateQuotationItemStatus(itemId: number, status: string) {
 
 export function signAdminQuotation(
   quotationId: number,
-  payload: { signer_name: string; signature: string },
+  payload: { signer_name: string; signature: string; privacy_acknowledged: boolean },
 ) {
   return api<ResourceResponse<CustomerQuotation>>(`/api/v1/quotations/${quotationId}/sign`, {
     method: "POST",

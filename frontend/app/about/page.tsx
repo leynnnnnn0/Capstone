@@ -75,7 +75,6 @@ export default function AboutPage() {
       <Navbar />
 
       <PublicPageHero
-        eyebrow="About SOG"
         title={<>One team.<br />From measure to install.</>}
         description="SOG handles custom glass and aluminum work through one connected process, from the first site visit to the completed installation."
         aside={
@@ -105,10 +104,6 @@ export default function AboutPage() {
             </div>
 
             <div className="lg:order-1">
-              <span className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-[#667584] sm:text-xs">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#608db9]" />
-                Built for the actual space
-              </span>
               <h2 className="mt-4 text-[clamp(2.75rem,6vw,6.5rem)] font-extralight leading-[0.9] tracking-[-0.06em]">
                 Work that begins with the opening.
               </h2>
@@ -143,10 +138,6 @@ export default function AboutPage() {
 
         <section className="rounded-[2rem] bg-[#162d4a] px-5 py-20 text-white sm:px-10 sm:py-28 lg:px-16 lg:py-32">
           <div className="mx-auto max-w-[1440px]">
-            <span className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-white/55 sm:text-xs">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#c8dae8]" />
-              One connected process
-            </span>
             <h2 className="mt-4 max-w-5xl text-[clamp(2.75rem,6vw,6.5rem)] font-extralight leading-[0.9] tracking-[-0.06em]">
               Responsibility stays with the team.
             </h2>
@@ -175,10 +166,6 @@ export default function AboutPage() {
         <section className="rounded-[2rem] bg-[#f3f6f8] px-5 py-20 sm:px-10 sm:py-28 lg:px-16 lg:py-32">
           <div className="mx-auto grid max-w-[1440px] gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-24">
             <div>
-              <span className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-[#667584] sm:text-xs">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#608db9]" />
-                What SOG makes
-              </span>
               <h2 className="mt-4 text-[clamp(2.75rem,5.5vw,5.75rem)] font-extralight leading-[0.9] tracking-[-0.06em]">
                 Custom systems for homes and businesses.
               </h2>
@@ -217,7 +204,7 @@ export default function AboutPage() {
 
         <section className="rounded-[2rem] bg-white px-5 py-20 text-center sm:px-10 sm:py-28 lg:px-16">
           <div className="mx-auto max-w-4xl">
-            <span className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#667584] sm:text-xs">Start with the space</span>
+
             <h2 className="mt-5 text-[clamp(2.75rem,6vw,6rem)] font-extralight leading-[0.9] tracking-[-0.06em]">
               Tell us what needs to fit.
             </h2>

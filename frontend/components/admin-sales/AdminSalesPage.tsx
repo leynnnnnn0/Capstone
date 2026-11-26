@@ -266,7 +266,6 @@ export default function AdminSalesPage() {
         </div>
         <Card className="flex flex-col xl:self-stretch">
           <SalesPanelHeading
-            eyebrow="Cash flow"
             title="Sales Trend"
             description={`Paid and pending amounts by ${filters.group_by === "month" ? "month" : "day"}.`}
             icon={TrendingUp}
@@ -304,7 +303,7 @@ export default function AdminSalesPage() {
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
         <Card>
-          <SalesPanelHeading eyebrow="Channels" title="Payment Methods" description="Revenue split by payment channel." icon={WalletCards} />
+          <SalesPanelHeading title="Payment Methods" description="Revenue split by payment channel." icon={WalletCards} />
           <CardContent>
             <div className="rounded-md bg-muted/30 p-3 sm:p-4">
               {loading ? <ChartLoading /> : report?.charts.payment_methods.length ? (
@@ -346,7 +345,7 @@ export default function AdminSalesPage() {
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Card>
-          <SalesPanelHeading eyebrow="Collection mix" title="Payment Types" description="Full, down payment, balance, and additional charge collections." icon={ReceiptText} />
+          <SalesPanelHeading title="Payment Types" description="Full, down payment, balance, and additional charge collections." icon={ReceiptText} />
           <CardContent>
             <div className="rounded-md bg-muted/30 p-2 sm:p-4">
               {loading ? <ChartLoading /> : report?.charts.payment_types.length ? (
@@ -367,7 +366,7 @@ export default function AdminSalesPage() {
         </Card>
 
         <Card>
-          <SalesPanelHeading eyebrow="Product demand" title="Top Products" description="Approved quotation items attached to paid work jobs." icon={BriefcaseBusiness} />
+          <SalesPanelHeading title="Top Products" description="Approved quotation items attached to paid work jobs." icon={BriefcaseBusiness} />
           <CardContent>
             <div className="rounded-md bg-muted/30 p-2 sm:p-4">
               {loading ? <ChartLoading /> : report?.charts.top_products.length ? (
@@ -439,7 +438,6 @@ function SalesPanelHeading({
   description,
   icon: Icon,
 }: {
-  eyebrow: string;
   title: string;
   description: string;
   icon: ComponentType<{ className?: string }>;
@@ -508,7 +506,7 @@ function BreakdownLegend<T extends SalesBreakdownPoint>({ data, labelKey }: { da
 function RecentPaymentsTable({ payments, loading }: { payments: SalesPaymentRow[]; loading: boolean }) {
   return (
     <Card>
-      <SalesPanelHeading eyebrow="Latest activity" title="Recent Payments" description="Latest payment activity across work jobs." icon={Search} />
+      <SalesPanelHeading title="Recent Payments" description="Latest payment activity across work jobs." icon={Search} />
       <CardContent>
         <div className="space-y-2 md:hidden">
           {loading ? (
@@ -626,7 +624,6 @@ function OutstandingTable({
   return (
     <Card>
       <SalesPanelHeading
-        eyebrow="Needs attention"
         title="Outstanding Balances"
         description="Work jobs that still need down payment, balance, or additional charge collection."
         icon={BriefcaseBusiness}

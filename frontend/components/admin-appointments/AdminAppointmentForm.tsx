@@ -1,5 +1,7 @@
 "use client";
 
+import { formatTime } from "@/lib/format-time";
+
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -557,7 +559,7 @@ export default function AdminAppointmentForm({ appointmentId }: { appointmentId?
               <SummaryRow label="Date" value={data.appointment_date || "-"} />
               <SummaryRow
                 label="Time"
-                value={`${data.appointment_time_from || "-"} - ${data.appointment_time_until || "-"}`}
+                value={`${formatTime(data.appointment_time_from) || "-"} - ${formatTime(data.appointment_time_until) || "-"}`}
               />
               <SummaryRow
                 label="Staff"

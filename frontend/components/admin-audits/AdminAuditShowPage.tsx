@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { ShieldCheck } from "lucide-react";
 
 import { AdminPageHeader } from "@/components/ui/admin-page-header";
-import { Badge } from "@/components/ui/badge";
+import AuditEventBadge, { formatAuditEvent } from "@/components/admin-audits/AuditEventBadge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { DetailPageSkeleton } from "@/components/ui/page-skeletons";
@@ -29,7 +29,7 @@ export default function AdminAuditShowPage({ auditId }: { auditId: string }) {
         backHref="/dashboard/audits"
         backLabel="Back to audit log"
         title={`${audit.auditable_type} #${audit.auditable_id}`}
-        description={`Review the ${audit.event} event, responsible user, request context, and recorded value changes.`}
+        description={`Review the ${formatAuditEvent(audit.event)} event, responsible user, request context, and recorded value changes.`}
       />
 
       <Card>
@@ -41,7 +41,7 @@ export default function AdminAuditShowPage({ auditId }: { auditId: string }) {
         </CardHeader>
         <CardContent className="space-y-4 text-sm">
           <div className="grid gap-3 md:grid-cols-3">
-            <Info label="Event" value={<Badge variant="outline">{audit.event}</Badge>} />
+            <Info label="Event" value={<AuditEventBadge event={audit.event} />} />
             <Info label="User" value={audit.user?.name ?? "System"} />
             <Info label="Date" value={formatDate(audit.created_at)} />
             <Info label="IP Address" value={audit.ip_address ?? "-"} />

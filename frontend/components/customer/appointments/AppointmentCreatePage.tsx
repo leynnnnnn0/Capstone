@@ -62,7 +62,6 @@ export default function AppointmentCreatePage() {
   return (
     <>
       <CustomerPageHeader
-        eyebrow={isRebook ? "Rebook Appointment" : "New Appointment"}
         title={isRebook ? "Book this visit again." : "Book an inspection."}
         description={
           isRebook

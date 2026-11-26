@@ -5,7 +5,6 @@ export default function CustomerPageHeader({
   description,
   action,
 }: {
-  eyebrow: string;
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;

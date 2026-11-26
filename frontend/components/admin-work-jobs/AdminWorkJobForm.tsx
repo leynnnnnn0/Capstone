@@ -1,5 +1,7 @@
 "use client";
 
+import { formatTime } from "@/lib/format-time";
+
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -507,7 +509,7 @@ export default function AdminWorkJobForm({ workJobId }: { workJobId?: string }) 
 
             <div className="mt-4 space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
               <SummaryRow label="Date" value={data.scheduled_date || "-"} />
-              <SummaryRow label="Time" value={`${data.scheduled_time_from || "-"} - ${data.scheduled_time_until || "-"}`} />
+              <SummaryRow label="Time" value={`${formatTime(data.scheduled_time_from) || "-"} - ${formatTime(data.scheduled_time_until) || "-"}`} />
               <SummaryRow label="Staff" value={data.worker_ids.length ? `${data.worker_ids.length} assigned` : "None"} />
               <SummaryRow label="Quote Total" value={`₱${Number(quoteTotal).toLocaleString("en-PH")}`} />
               <SummaryRow

@@ -18,7 +18,7 @@ export default function CustomerRecordProgress({
   statusLabel: string;
   showStatusLabel?: boolean;
   stages: { status: CustomerStatus; label: string; fallbackTimestamp?: string }[];
-  remarks: CustomerRemark[];
+  remarks: Pick<CustomerRemark, "action" | "created_at">[];
 }) {
   if (status === CustomerStatus.Cancelled) return null;
 
@@ -27,7 +27,7 @@ export default function CustomerRecordProgress({
   const currentIndex = stages.findIndex((stage) => stage.status === stageStatus);
 
   return (
-    <section aria-label={title} className="rounded-xl border bg-card px-4 py-4 sm:px-6">
+    <section aria-label={title} className="@container rounded-xl border bg-card px-4 py-4 sm:px-6">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 className="text-sm font-semibold">{title}</h2>
         {showStatusLabel && (
@@ -36,7 +36,7 @@ export default function CustomerRecordProgress({
       </div>
 
       {!paused && (
-        <ol className="grid" style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}>
+        <ol className="flex flex-col @md:flex-row">
           {stages.map((stage, index) => {
             const current = index === currentIndex;
             const complete = index < currentIndex || status === CustomerStatus.Completed;
@@ -47,9 +47,9 @@ export default function CustomerRecordProgress({
               <li
                 key={stage.status}
                 aria-current={current ? "step" : undefined}
-                className="relative flex min-w-0 flex-col items-center px-1 text-center sm:px-2"
+                className="relative flex min-h-16 min-w-0 items-start gap-3 pb-5 last:min-h-0 last:pb-0 @md:min-h-0 @md:flex-1 @md:flex-col @md:items-center @md:gap-0 @md:px-1 @md:pb-0 @md:text-center"
               >
-                <div className="flex w-full justify-center">
+                <div className="flex shrink-0 justify-center @md:w-full">
                   <span
                     aria-hidden="true"
                     className={cn(
@@ -63,12 +63,13 @@ export default function CustomerRecordProgress({
                   </span>
                   {index < stages.length - 1 && (
                     <span aria-hidden="true" className={cn(
-                      "absolute left-[calc(50%+1.125rem)] top-3.5 w-[calc(100%-2.25rem)] border-t-2 border-dotted",
+                      "absolute left-3.5 top-8 bottom-1 border-l-2 border-dotted @md:bottom-auto @md:left-[calc(50%+1.125rem)] @md:top-3.5 @md:w-[calc(100%-2.25rem)] @md:border-l-0 @md:border-t-2",
                       index < currentIndex ? "border-emerald-600" : "border-border",
                     )} />
                   )}
                 </div>
-                <p className={cn("mt-2 max-w-full break-words text-xs sm:text-sm", current ? "font-semibold text-primary" : "text-muted-foreground")}>
+                <div className="min-w-0 pt-0.5 @md:pt-0">
+                <p className={cn("max-w-full break-words text-sm @md:mt-2", current ? "font-semibold text-primary" : "text-muted-foreground")}>
                   {stage.label}
                   {complete && !current && <span className="sr-only"> (complete)</span>}
                   {!complete && !current && <span className="sr-only"> (upcoming)</span>}
@@ -78,6 +79,7 @@ export default function CustomerRecordProgress({
                     {formatCustomerDateTime(timestamp)}
                   </time>
                 )}
+                </div>
               </li>
             );
           })}

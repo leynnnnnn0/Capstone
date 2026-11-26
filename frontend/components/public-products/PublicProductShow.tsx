@@ -371,6 +371,8 @@ function ImageGallery({
           <NativeShimmerImage
             src={current.src}
             alt={productName}
+            loading="eager"
+            fetchPriority="high"
             className="h-full w-full object-contain p-4 transition-all duration-500 sm:p-8"
           />
         ) : (

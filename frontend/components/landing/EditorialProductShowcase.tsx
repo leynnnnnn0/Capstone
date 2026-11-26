@@ -39,7 +39,6 @@ type ShowcaseItem = {
 };
 
 const SHOWCASE_ITEM_COUNT = 5;
-const heroEyebrow = "Glass & aluminum services · General Trias, Cavite";
 const heroTitle = (
   <>
     Glass &amp; aluminum,
@@ -192,9 +191,6 @@ export default function EditorialProductShowcase({
         className="flex min-h-[34rem] items-center justify-center bg-white px-6 text-center"
       >
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-slate-400">
-            {heroEyebrow}
-          </p>
           <h1 className="mt-4 font-poppins text-3xl leading-[0.96] tracking-[-0.045em] text-slate-950 sm:text-4xl lg:text-5xl">
             {heroTitle}
           </h1>
@@ -251,11 +247,6 @@ export default function EditorialProductShowcase({
         <span className={cn(styles.corner, styles.bottomRight)} />
 
         <div className="relative z-10 mx-auto max-w-4xl px-4 pt-8 text-center sm:px-8 sm:pt-12 lg:px-16 lg:pt-10">
-          <div className="mb-3 flex items-center justify-center gap-3 text-[8px] font-bold uppercase tracking-widest text-slate-400 sm:mb-4 sm:gap-4 sm:text-[10px]">
-            <span className="h-px w-5 bg-slate-300 sm:w-8 " />
-            {heroEyebrow}
-            <span className="h-px w-5 bg-slate-300 sm:w-8" />
-          </div>
           <h1 className="font-poppins text-3xl leading-[0.96] tracking-[-0.045em] text-slate-950 sm:text-4xl lg:text-5xl">
             {heroTitle}
           </h1>

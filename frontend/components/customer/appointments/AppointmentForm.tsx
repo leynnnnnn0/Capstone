@@ -5,6 +5,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
 
+import PrivacyAcknowledgement from "@/components/privacy/PrivacyAcknowledgement";
+import { Checkbox } from "@/components/ui/checkbox";
 import BookingScheduleFields from "@/components/booking/BookingScheduleFields";
 import FormSelect from "@/components/form/FormSelect";
 import NameInput from "@/components/form/NameInput";
@@ -122,6 +124,7 @@ export default function AppointmentForm({
       : createCustomerAppointmentForm(),
   );
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [validatedData, setValidatedData] = useState<CustomerAppointmentForm | null>(null);
@@ -137,6 +140,10 @@ export default function AppointmentForm({
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrors({});
+    if (!privacyAcknowledged) {
+      setErrors({ form: "Please read and acknowledge the privacy notice." });
+      return;
+    }
 
     const parsed = customerAppointmentSchema.safeParse(data);
     if (!parsed.success) {
@@ -260,6 +267,14 @@ export default function AppointmentForm({
           You can edit this appointment while it is still pending. Once confirmed,
           our team will manage schedule changes with you directly.
         </p>
+        <div className="mt-4 space-y-3">
+          {!appointment && <div className="flex items-start gap-2">
+            <Checkbox id="customer-consent" checked={data.consent} onCheckedChange={(checked) => setField("consent", checked === true)} />
+            <label htmlFor="customer-consent" className="text-xs leading-relaxed text-muted-foreground">I agree to be contacted by call, SMS, or email about my appointment.</label>
+          </div>}
+          <PrivacyAcknowledgement checked={privacyAcknowledged} onChange={setPrivacyAcknowledged} />
+          {errors.consent && <p className="text-xs text-destructive">{errors.consent}</p>}
+        </div>
         {errors.form && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">{errors.form}</p>}
         <Button type="submit" className="mt-5 h-10 w-full" disabled={saving}>
           {saving

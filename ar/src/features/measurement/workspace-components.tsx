@@ -684,7 +684,7 @@ function ObjectModelEditor({
     <div className="object-model-editor">
       <div className="object-model-editor-header">
         <div>
-          <p className="eyebrow">Change Displayed Model</p>
+
           <strong>{`Item ${objectId}`}</strong>
         </div>
         <span>{modelLabel}</span>

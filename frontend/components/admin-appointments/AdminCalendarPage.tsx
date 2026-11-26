@@ -79,6 +79,7 @@ export default function AdminCalendarPage() {
           lockedMode={isWorker ? "workers" : undefined}
           fitToContainer={isWorker}
           compact={isWorker}
+          colorByStatus={isWorker}
         />
       )}
     </div>

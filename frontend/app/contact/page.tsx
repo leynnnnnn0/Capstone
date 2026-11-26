@@ -96,7 +96,6 @@ export default function ContactPage() {
       <Navbar />
 
       <PublicPageHero
-        eyebrow="Contact SOG"
         title={<>Start with the space.<br />We&apos;ll take it from there.</>}
         description="Tell us what you want to build, replace, or measure. The SOG team can help identify the right next step for your project."
         aside={
@@ -116,10 +115,6 @@ export default function ContactPage() {
           <div className="mx-auto max-w-[1440px]">
             <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
               <div>
-                <span className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-[#667584] sm:text-xs">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#608db9]" />
-                  Reach the team
-                </span>
                 <h2 className="mt-4 text-[clamp(2.75rem,6vw,6rem)] font-extralight leading-[0.9] tracking-[-0.06em]">
                   A clear first conversation.
                 </h2>
@@ -135,7 +130,7 @@ export default function ContactPage() {
                 const card = (
                   <>
                     <div className="flex items-start justify-between gap-4">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#8996a2]">{detail.eyebrow}</span>
+
                       <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#eaf2f8] text-[#2c5282]">
                         <Icon className="h-5 w-5" />
                       </span>
@@ -171,10 +166,6 @@ export default function ContactPage() {
         <section className="rounded-[2rem] bg-white px-5 py-20 sm:px-10 sm:py-28 lg:px-16">
           <div className="mx-auto grid max-w-[1440px] gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-24">
             <div>
-              <span className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-[#667584] sm:text-xs">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#608db9]" />
-                Before you contact us
-              </span>
               <h2 className="mt-4 text-[clamp(2.75rem,5.5vw,5.5rem)] font-extralight leading-[0.9] tracking-[-0.06em]">
                 Three details help us begin.
               </h2>

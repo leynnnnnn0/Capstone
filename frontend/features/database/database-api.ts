@@ -2,6 +2,10 @@ import { API_BASE, ApiError, api } from "@/lib/api";
 
 import type { DatabaseBackup } from "./types";
 
+export function fetchDatabaseBackupCount() {
+  return api<{ count: number }>("/api/v1/database/backups/count");
+}
+
 export function fetchDatabaseBackups() {
   return api<{ data: DatabaseBackup[] }>("/api/v1/database/backups");
 }

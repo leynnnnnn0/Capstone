@@ -33,6 +33,8 @@ class WorkJobPaymentService
     {
         // Billing must always reflect charges/payments written after this model
         // instance was loaded (for example, while an online checkout is open).
+        // Reload on a clone so the caller's eagerly loaded quotation details are preserved.
+        $workJob = clone $workJob;
         $workJob->load([
             'quotation.quotation_items.before_images',
             'quotation.quotation_items.after_images',

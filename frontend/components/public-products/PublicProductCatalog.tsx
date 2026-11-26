@@ -244,7 +244,6 @@ export default function PublicProductCatalog() {
       <Navbar />
 
       <PublicPageHero
-        eyebrow="Product collection"
         title={<>Everything we craft,<br />built for your space.</>}
         description="Browse made-to-measure glass and aluminum systems for residential and commercial openings."
         aside={

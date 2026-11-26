@@ -45,7 +45,9 @@ class QuotationSignatureService
 
         $binary = base64_decode(Str::after($dataUrl, 'data:image/png;base64,'), true);
 
-        abort_unless($binary, 422, 'The signature image is invalid.');
+        abort_unless($binary && strlen($binary) <= 2 * 1024 * 1024, 422, 'The signature image is invalid or too large.');
+        $image = @getimagesizefromstring($binary);
+        abort_unless($image && $image[2] === IMAGETYPE_PNG && $image[0] * $image[1] <= 16000000, 422, 'The signature must be a valid PNG image.');
 
         $path = "quotation-signatures/quotation-{$quotationId}-" . Str::uuid() . '.png';
 

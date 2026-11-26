@@ -39,7 +39,6 @@ export default function WorkJobsPage() {
   return (
     <>
       <CustomerPageHeader
-        eyebrow="Work Jobs"
         title="Installation in motion."
         description="Follow scheduled installations, assigned teams, service progress, payments, and completion updates in one place."
       />

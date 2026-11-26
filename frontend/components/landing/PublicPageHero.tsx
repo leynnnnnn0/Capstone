@@ -6,12 +6,10 @@ import type { ReactNode } from "react";
 const easeOut = [0.16, 1, 0.3, 1] as const;
 
 export default function PublicPageHero({
-  eyebrow,
   title,
   description,
   aside,
 }: {
-  eyebrow: string;
   title: ReactNode;
   description?: ReactNode;
   aside?: ReactNode;

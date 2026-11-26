@@ -40,7 +40,6 @@ export default function AppointmentsPage() {
   return (
     <>
       <CustomerPageHeader
-        eyebrow="Appointments"
         title="Your inspection requests."
         description="Create a new request, review confirmed schedules, or manage appointments that still need changes."
         action={

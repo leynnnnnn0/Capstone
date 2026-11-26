@@ -27,7 +27,8 @@ class CustomerQuotationSignatureController extends Controller
         );
 
         $validated = $request->validate([
-            'signature' => ['required', 'string'],
+            'signature' => ['required', 'string', 'max:2800000'],
+            'privacy_acknowledged' => ['accepted'],
             'signer_name' => ['required', 'string', 'max:255'],
         ]);
 

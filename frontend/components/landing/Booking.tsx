@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FormEvent, useCallback, useState } from "react";
 
 import { ApiError, api } from "@/lib/api";
+import PrivacyAcknowledgement from "@/components/privacy/PrivacyAcknowledgement";
 import BookingScheduleFields from "@/components/booking/BookingScheduleFields";
 import DisabledSubmitTooltip from "@/components/form/DisabledSubmitTooltip";
 import NameInput from "@/components/form/NameInput";
@@ -49,6 +50,7 @@ const reveal = {
 export default function Booking() {
   const [data, setData] = useState<BookingForm>(() => createInitialBookingForm());
   const [errors, setErrors] = useState<BookingFormErrors>({});
+  const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [success, setSuccess] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -59,7 +61,9 @@ export default function Booking() {
     ? "Your appointment request is being submitted."
     : !data.consent
       ? "Please agree to be contacted before booking your inspection."
-      : null;
+      : !privacyAcknowledged
+        ? "Please read and acknowledge the privacy notice."
+        : null;
 
   const setField = <K extends keyof BookingForm>(
     field: K,
@@ -97,6 +101,7 @@ export default function Booking() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSuccess("");
+    if (!privacyAcknowledged) return;
 
     const parsed = validateBookingForm(data);
     if (!parsed.success) {
@@ -123,6 +128,7 @@ export default function Booking() {
       setSuccess("Appointment booked successfully. We will contact you soon.");
       toast.success("Appointment booked successfully.");
       setData(createInitialBookingForm());
+      setPrivacyAcknowledged(false);
       setPendingBooking(null);
       setConfirmOpen(false);
     } catch (error) {
@@ -387,6 +393,7 @@ export default function Booking() {
                   services.
                 </label>
               </div>
+              <PrivacyAcknowledgement checked={privacyAcknowledged} onChange={setPrivacyAcknowledged} />
               {fieldError("consent") && (
                 <span className="text-xs text-red-500">
                   {fieldError("consent")}

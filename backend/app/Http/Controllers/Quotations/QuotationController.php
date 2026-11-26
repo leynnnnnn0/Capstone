@@ -27,6 +27,7 @@ class QuotationController extends Controller
         $quotation->load([
             'appointment',
             'quotation_items.options',
+            'quotation_items.product.product_images',
             'quotation_items.before_images',
             'quotation_items.after_images',
         ]);

@@ -53,6 +53,14 @@ it('requires recent password confirmation for database tools', function () {
         ->assertJsonPath('message', 'Please confirm your password before continuing.');
 });
 
+it('shows only the snapshot count to an admin without password confirmation', function () {
+    $admin = databaseAdmin(false);
+    $this->mock(DatabaseBackupService::class)->shouldReceive('all')->once()->andReturn([['id' => 'one'], ['id' => 'two']]);
+
+    $this->actingAs($admin)->getJson('/api/v1/database/backups/count')
+        ->assertOk()->assertExactJson(['count' => 2]);
+});
+
 it('prevents non-admin accounts from using database tools', function () {
     test()->seed(RoleAndPermissionSeeder::class);
     $owner = User::factory()->create(['role' => 'owner']);
@@ -61,6 +69,7 @@ it('prevents non-admin accounts from using database tools', function () {
     $this->actingAs($owner)
         ->getJson('/api/v1/database/backups')
         ->assertForbidden();
+    $this->getJson('/api/v1/database/backups/count')->assertForbidden();
 });
 
 it('creates a safety backup before restoring', function () {

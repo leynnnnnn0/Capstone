@@ -23,7 +23,6 @@ export default function AppointmentEditPage({ appointmentId }: { appointmentId: 
   return (
     <>
       <CustomerPageHeader
-        eyebrow="Edit Appointment"
         title={appointment.can_edit ? "Update your request." : "Editing is locked."}
         description={
           appointment.can_edit

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatTime } from "@/lib/format-time";
+
 import { customerRecordSurfaceClass } from "@/components/customer/shared/customer-surfaces";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -538,7 +540,7 @@ function LinkedWorkJobCard({
           <p className="mt-2 text-sm font-medium text-slate-950">{workJob.work_job_number}</p>
           <p className="mt-1 text-xs text-slate-500">
             {workJob.scheduled_date
-              ? `${workJob.scheduled_date} · ${workJob.scheduled_time_from ?? "-"}-${workJob.scheduled_time_until ?? "-"}`
+              ? `${workJob.scheduled_date} · ${formatTime(workJob.scheduled_time_from) || "-"}-${formatTime(workJob.scheduled_time_until) || "-"}`
               : "Schedule pending"}
           </p>
         </div>

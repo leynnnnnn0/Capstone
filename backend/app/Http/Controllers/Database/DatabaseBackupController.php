@@ -19,6 +19,11 @@ class DatabaseBackupController extends Controller
         return response()->json(['data' => $this->backups->all()]);
     }
 
+    public function count(): JsonResponse
+    {
+        return response()->json(['count' => count($this->backups->all())]);
+    }
+
     public function store(): JsonResponse
     {
         try {

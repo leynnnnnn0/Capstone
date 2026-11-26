@@ -1,3 +1,4 @@
+import { formatTime } from "@/lib/format-time";
 import {
   minimumBookingDate,
   resolvePreferredTimeForDate,
@@ -53,7 +54,7 @@ export function createCustomerAppointmentForm(): CustomerAppointmentForm {
     service_type: "inspection",
     service_type_other: "",
     additional_notes: "",
-    consent: true,
+    consent: false,
   };
 }
 
@@ -89,6 +90,7 @@ export function appointmentToCreatePrefillForm(
 
   return {
     ...appointmentToForm(appointment),
+    consent: false,
     preferred_date: preferredDate,
     preferred_time: preferredTime,
   };
@@ -117,16 +119,7 @@ export function formatCustomerDateTime(value?: string | null) {
 }
 
 export function formatCustomerTime(value?: string | null) {
-  if (!value) return "";
-
-  const [hour = "0", minute = "00"] = value.split(":");
-  const date = new Date();
-  date.setHours(Number(hour), Number(minute), 0, 0);
-
-  return date.toLocaleTimeString("en-PH", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return formatTime(value);
 }
 
 export function formatCustomerSchedule(date?: string | null, from?: string | null, until?: string | null) {
