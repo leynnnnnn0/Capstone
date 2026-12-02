@@ -15,7 +15,7 @@ import {
   requestCustomerOtp,
   verifyCustomerOtp,
 } from "@/features/customer-auth/customer-auth-api";
-import { normalizePhilippineMobile } from "@/features/forms/validation";
+import { normalizePhilippineMobile } from "@/lib/schemas/validation";
 import { ApiError } from "@/lib/api";
 
 type LoginStep = "contact" | "verify" | "success";

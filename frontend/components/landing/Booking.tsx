@@ -18,7 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   validateBookingForm,
   zodIssuesToBookingErrors,
-} from "@/features/booking/booking-schema";
+} from "@/lib/schemas/booking-schema";
 import {
   createInitialBookingForm,
   flattenServerErrors,

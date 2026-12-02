@@ -29,10 +29,10 @@ import {
   fetchUserOptions,
   updateAdminUser,
 } from "@/features/admin-users/admin-user-api";
-import { adminUserSchema } from "@/features/admin-users/admin-user-schema";
+import { adminUserSchema } from "@/lib/schemas/admin-user-schema";
 import type { AdminUserForm as AdminUserFormValues, StaffRole, UserOptions } from "@/features/admin-users/types";
 import { adminUserRoleLabels, adminUserToForm, emptyAdminUserForm } from "@/features/admin-users/admin-user-utils";
-import { generateSecurePassword, zodIssuesToFieldErrors } from "@/features/forms/validation";
+import { generateSecurePassword, zodIssuesToFieldErrors } from "@/lib/schemas/validation";
 import { ApiError } from "@/lib/api";
 
 export default function AdminUserForm({ userId }: { userId?: string }) {

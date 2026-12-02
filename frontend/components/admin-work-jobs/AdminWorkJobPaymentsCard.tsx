@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { AlertCircle, Banknote, CreditCard, Loader2, WalletCards } from "lucide-react";
 import { toast } from "sonner";
-import { z } from "zod";
+import { manualPaymentSchema } from "@/lib/schemas/manual-payment-schema";
 
 import NumericInput from "@/components/form/NumericInput";
 import {
@@ -42,11 +42,7 @@ import type { AdminWorkJob } from "@/features/admin-work-jobs/types";
 import { formatPeso } from "@/features/customer/customer-utils";
 import { CustomerStatus } from "@/features/customer/status";
 import type { CustomerPaymentMethod, CustomerPaymentType } from "@/features/customer/types";
-import {
-  positiveNumberStringSchema,
-  requiredDateSchema,
-  zodIssuesToFieldErrors,
-} from "@/features/forms/validation";
+import { zodIssuesToFieldErrors } from "@/lib/schemas/validation";
 import { ApiError } from "@/lib/api";
 
 type ManualPaymentForm = {
@@ -64,14 +60,6 @@ const methodOptions: Array<{ value: ManualPaymentForm["method"]; label: string }
   { value: "bank_transfer", label: "Bank Transfer" },
   { value: "other", label: "Other" },
 ];
-
-const manualPaymentSchema = z.object({
-  type: z.enum(["down_payment", "final_payment", "full_payment", "additional_charge"]),
-  method: z.enum(["cash", "bank_transfer", "other"]),
-  amount: positiveNumberStringSchema("Amount"),
-  paid_at: requiredDateSchema("Paid date"),
-  remarks: z.string().trim().max(1000, "Remarks must be 1000 characters or fewer.").optional(),
-});
 
 export default function AdminWorkJobPaymentsCard({
   workJob,

@@ -4,7 +4,7 @@ import { customerRecordSurfaceClass } from "@/components/customer/shared/custome
 import { useMemo, useState } from "react";
 import { MessageSquareHeart, Star } from "lucide-react";
 import { toast } from "sonner";
-import { z } from "zod";
+import { ratingSchema } from "@/lib/schemas/rating-schema";
 
 import {
   AlertDialog,
@@ -20,14 +20,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { submitCustomerWorkJobRating } from "@/features/customer/customer-api";
 import type { CustomerWorkJob } from "@/features/customer/types";
-import { zodIssuesToFieldErrors } from "@/features/forms/validation";
+import { zodIssuesToFieldErrors } from "@/lib/schemas/validation";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
-
-const ratingSchema = z.object({
-  rating: z.number().int("Choose a rating.").min(1, "Choose a rating.").max(5, "Rating cannot exceed 5 stars."),
-  comment: z.string().max(1000, "Comment must not exceed 1,000 characters.").optional(),
-});
 
 type RatingErrors = Partial<Record<"rating" | "comment" | "form", string>>;
 

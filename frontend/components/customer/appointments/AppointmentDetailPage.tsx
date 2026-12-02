@@ -40,7 +40,7 @@ import {
   rescheduleCustomerAppointment,
 } from "@/features/customer/customer-api";
 import type { CustomerAppointment } from "@/features/customer/types";
-import { todayIsoDate, timeToMinutes } from "@/features/forms/validation";
+import { todayIsoDate, timeToMinutes } from "@/lib/schemas/validation";
 import { affectsAppointment } from "@/features/notifications/record-changes";
 import { useRealtimeRefresh } from "@/hooks/use-realtime";
 import { ApiError } from "@/lib/api";

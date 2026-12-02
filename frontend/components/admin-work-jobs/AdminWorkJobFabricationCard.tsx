@@ -33,7 +33,7 @@ import {
   fabricationStatusOptions,
 } from "@/features/customer/fabrication";
 import type { CustomerFabricationStatus } from "@/features/customer/types";
-import { todayIsoDate } from "@/features/forms/validation";
+import { todayIsoDate } from "@/lib/schemas/validation";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 

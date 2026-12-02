@@ -27,7 +27,7 @@ import {
   ProductWarrantyCard,
 } from "@/components/products/ProductFormParts";
 import { createProduct } from "@/features/products/product-api";
-import { validateProductForm } from "@/features/products/product-schema";
+import { validateProductForm } from "@/lib/schemas/product-schema";
 import type { Category, ProductFormErrors, ProductFormState } from "@/features/products/types";
 import {
   appendProductFormData,

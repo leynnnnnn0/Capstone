@@ -5,7 +5,7 @@ import { formatTime } from "@/lib/format-time";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, CheckCircle2, Clock, Loader2, Users } from "lucide-react";
 import { toast } from "sonner";
-import { z } from "zod";
+import { scheduleSchema } from "@/lib/schemas/schedule-schema";
 
 import { Button } from "@/components/ui/button";
 import { DateField } from "@/components/ui/date-field";
@@ -29,37 +29,11 @@ import {
 import { formatAdminDate, formatAdminTime } from "@/features/admin-appointments/admin-appointment-utils";
 import { CustomerStatus } from "@/features/customer/status";
 import type { AdminAppointment, AdminWorker, SchedulePayload } from "@/features/admin-appointments/types";
-import {
-  addScheduleIssues,
-  requiredDateSchema,
-  requiredTimeSchema,
-  todayIsoDate,
-  zodIssuesToFieldErrors,
-} from "@/features/forms/validation";
+import { todayIsoDate, zodIssuesToFieldErrors } from "@/lib/schemas/validation";
 import { toClockTime } from "@/features/booking/booking-utils";
 import { ApiError } from "@/lib/api";
 
 type ScheduleErrors = Partial<Record<keyof SchedulePayload | "form", string>>;
-
-const scheduleSchema = z
-  .object({
-    appointment_date: requiredDateSchema("Appointment date"),
-    appointment_time_from: requiredTimeSchema("Start time"),
-    appointment_time_until: requiredTimeSchema("End time"),
-    worker_ids: z.array(z.number()).min(1, "Please assign at least one staff member."),
-    remarks: z.string().trim().max(1000, "Remarks must be 1000 characters or fewer.").optional(),
-  })
-  .superRefine((data, context) => {
-    addScheduleIssues(context, {
-      startDate: data.appointment_date,
-      startDateField: "appointment_date",
-      startTime: data.appointment_time_from,
-      startTimeField: "appointment_time_from",
-      endTime: data.appointment_time_until,
-      endTimeField: "appointment_time_until",
-      requireFutureStart: true,
-    });
-  });
 
 export default function AdminScheduleForm({
   appointment,

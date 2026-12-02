@@ -5,7 +5,7 @@ import {
   optionalPhilippineMobileSchema,
   personNameSchema,
   requiredEmailSchema,
-} from "@/features/forms/validation";
+} from "@/lib/schemas/validation";
 
 export const adminUserSchema = z.object({
   username: z

@@ -30,7 +30,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { ApiError } from "@/lib/api";
 import { updateProduct } from "@/features/products/product-api";
-import { validateProductForm } from "@/features/products/product-schema";
+import { validateProductForm } from "@/lib/schemas/product-schema";
 import type { Category, Product, ProductFormErrors, ProductFormState } from "@/features/products/types";
 import {
   appendProductFormData,

@@ -3,7 +3,7 @@
 import type { ComponentProps } from "react";
 
 import { Input } from "@/components/ui/input";
-import { sanitizePersonName } from "@/features/forms/validation";
+import { sanitizePersonName } from "@/lib/schemas/validation";
 
 type NameInputProps = Omit<ComponentProps<typeof Input>, "onChange" | "value"> & {
   value: string;

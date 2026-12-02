@@ -9,7 +9,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@/components/ui/input-group";
-import { localPhilippineMobile } from "@/features/forms/validation";
+import { localPhilippineMobile } from "@/lib/schemas/validation";
 import { cn } from "@/lib/utils";
 
 type PhoneNumberInputProps = Omit<ComponentProps<typeof InputGroupInput>, "onChange" | "value"> & {

@@ -27,7 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api";
 import { minimumBookingDate } from "@/features/booking/booking-utils";
 import { submitQuoteRequest } from "@/features/quotes/quote-api";
-import { parseQuoteCheckout, validateQuoteCheckout } from "@/features/quotes/quote-schema";
+import { parseQuoteCheckout, validateQuoteCheckout } from "@/lib/schemas/quote-schema";
 import type {
   AppointmentQuoteResponse,
   QuoteCartItem,

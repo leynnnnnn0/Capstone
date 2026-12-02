@@ -3,8 +3,8 @@ import { z } from "zod";
 import {
   nonNegativeNumberStringSchema,
   positiveNumberStringSchema,
-} from "@/features/forms/validation";
-import type { ProductFormErrors, ProductFormState } from "./types";
+} from "@/lib/schemas/validation";
+import type { ProductFormErrors, ProductFormState } from "@/features/products/types";
 
 export const productFormSchema = z.object({
   name: z.string().trim().min(1, "Product name is required.").max(255),

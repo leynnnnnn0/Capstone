@@ -8,20 +8,8 @@ import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import Link from 'next/link';
-import { z } from "zod";
-import { requiredEmailSchema, strongPasswordSchema } from "@/features/forms/validation";
-
-const registerSchema = z
-  .object({
-    name: z.string().trim().min(2, "Name must be at least 2 characters."),
-    email: requiredEmailSchema(),
-    password: strongPasswordSchema(),
-    password_confirmation: z.string().min(1, "Confirm password is required."),
-  })
-  .refine((data) => data.password === data.password_confirmation, {
-    path: ["password_confirmation"],
-    message: "Passwords do not match.",
-  });
+import type { z } from "zod";
+import { registerSchema } from "@/lib/schemas/register-schema";
 
 export default function RegisterPage() {
   const router = useRouter();

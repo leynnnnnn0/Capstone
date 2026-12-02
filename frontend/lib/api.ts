@@ -53,5 +53,5 @@ export async function api<T = unknown>(
   return res.json();
 }
 
-
+const API_BASE_URL_V1 = 'https://example.com';
 

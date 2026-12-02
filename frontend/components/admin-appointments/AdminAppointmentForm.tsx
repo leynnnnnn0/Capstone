@@ -7,7 +7,7 @@ import type { FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, Calculator, CheckCircle2, Download, FileText, Images, Layers, Package, Plus, StickyNote, Users } from "lucide-react";
 import { toast } from "sonner";
-import { z } from "zod";
+import { adminAppointmentSchema } from "@/lib/schemas/admin-appointment-schema";
 
 import AdminAppointmentCalendar from "@/components/admin-appointments/AdminAppointmentCalendar";
 import AdminQuotationLineItemRow from "@/components/admin-appointments/AdminQuotationLineItemRow";
@@ -65,77 +65,18 @@ import {
   type AdminLineItem,
 } from "@/features/admin-appointments/admin-quotation-line-utils";
 import type { AdminAppointment, AdminAppointmentForm as AdminAppointmentFormState, AdminWorker } from "@/features/admin-appointments/types";
-import { CustomerStatus, customerStatusOptions, customerStatusValues } from "@/features/customer/status";
+import { CustomerStatus, customerStatusOptions } from "@/features/customer/status";
 import { toClockTime } from "@/features/booking/booking-utils";
 import { fetchAllProducts } from "@/features/products/product-api";
 import type { Product } from "@/features/products/types";
 import { ApiError } from "@/lib/api";
-import {
-  addScheduleIssues,
-  optionalEmailSchema,
-  personNameSchema,
-  philippineMobileSchema,
-  requiredDateSchema,
-  requiredTimeSchema,
-  todayIsoDate,
-  zodIssuesToFieldErrors,
-} from "@/features/forms/validation";
+import { todayIsoDate, zodIssuesToFieldErrors } from "@/lib/schemas/validation";
 
 type FieldErrors = Partial<Record<keyof AdminAppointmentFormState | "items" | "form", string>>;
 
 const statusOptions = [
   ...customerStatusOptions,
 ] as const;
-
-const adminAppointmentSchema = z.object({
-  first_name: personNameSchema("First name"),
-  last_name: personNameSchema("Last name"),
-  phone_number: philippineMobileSchema(),
-  email: optionalEmailSchema(),
-  address: z.string().trim().min(5, "Service address is required."),
-  address_pinned: z.string().optional(),
-  address_lat: z.string().optional(),
-  address_lng: z.string().optional(),
-  preferred_date: z.string().optional(),
-  preferred_time: z.enum(["morning", "afternoon"]),
-  service_type: z.string().min(1, "Service type is required."),
-  service_type_other: z.string().trim().optional(),
-  additional_notes: z.string().max(2000, "Notes must be 2000 characters or fewer.").optional(),
-  consent: z.boolean(),
-  status: z.enum(customerStatusValues, { message: "Status is required." }),
-  appointment_date: requiredDateSchema("Appointment date"),
-  appointment_time_from: requiredTimeSchema("Start time"),
-  appointment_time_until: requiredTimeSchema("End time"),
-  worker_ids: z.array(z.number()),
-  quotation_notes: z.string().max(2000, "Quotation notes must be 2000 characters or fewer.").optional(),
-  quotation_expires_at: z.string().optional(),
-}).superRefine((value, context) => {
-  if (value.service_type === "other" && !value.service_type_other?.trim()) {
-    context.addIssue({
-      code: "custom",
-      path: ["service_type_other"],
-      message: "Describe the service type.",
-    });
-  }
-
-  if (value.status === "confirmed" && value.worker_ids.length === 0) {
-    context.addIssue({
-      code: "custom",
-      path: ["worker_ids"],
-      message: "Assign at least one staff member when confirming an appointment.",
-    });
-  }
-
-  addScheduleIssues(context, {
-    startDate: value.appointment_date,
-    startDateField: "appointment_date",
-    startTime: value.appointment_time_from,
-    startTimeField: "appointment_time_from",
-    endTime: value.appointment_time_until,
-    endTimeField: "appointment_time_until",
-    requireFutureStart: true,
-  });
-});
 
 export default function AdminAppointmentForm({ appointmentId }: { appointmentId?: string }) {
   const router = useRouter();

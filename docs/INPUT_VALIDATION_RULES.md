@@ -2,7 +2,7 @@
 
 This document describes the current input restrictions, normalization rules, and user-facing error messages used in the SOG Glass and Aluminum system. It is intended for QA testing, capstone documentation, and future backend/frontend validation parity checks.
 
-Most frontend validation is implemented with Zod and shared helpers in `frontend/features/forms/validation.ts`. Some protected actions, file uploads, passwords, two-factor authentication, and payment requests are also validated by the backend or third-party providers.
+Most frontend validation is implemented with Zod and shared helpers in `frontend/lib/schemas/validation.ts`. Some protected actions, file uploads, passwords, two-factor authentication, and payment requests are also validated by the backend or third-party providers.
 
 ## Shared Field Rules
 

@@ -15,7 +15,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import { toast } from "sonner";
-import { z } from "zod";
+import { refundSchema } from "@/lib/schemas/refund-schema";
 
 import NumericInput from "@/components/form/NumericInput";
 import { AdminTableSearch } from "@/components/ui/admin-table-search";
@@ -84,18 +84,6 @@ type RefundErrors = {
   reason?: string;
   form?: string;
 };
-
-const refundSchema = z.object({
-  amount: z.coerce.number().positive("Refund amount must be greater than zero."),
-  method: z.enum(["paypal", "cash", "bank_transfer", "other"], {
-    message: "Select how this refund will be processed.",
-  }),
-  reason: z
-    .string()
-    .trim()
-    .min(3, "Reason is required.")
-    .max(500, "Reason must be 500 characters or fewer."),
-});
 
 export default function AdminPaymentsPage() {
   const router = useRouter();

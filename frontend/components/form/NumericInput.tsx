@@ -3,7 +3,7 @@
 import type { ComponentProps } from "react";
 
 import { Input } from "@/components/ui/input";
-import { sanitizeNumericInput } from "@/features/forms/validation";
+import { sanitizeNumericInput } from "@/lib/schemas/validation";
 
 type NumericInputProps = Omit<ComponentProps<typeof Input>, "onChange" | "value" | "type"> & {
   value: string | number;

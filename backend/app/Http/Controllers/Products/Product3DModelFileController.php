@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product3DModel;
 use App\Services\ScaledGlbCache;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -32,6 +33,7 @@ class Product3DModelFileController extends Controller
             )) {
             $filePath = $scaledGlbCache->forFile($filePath, $requestedScale) ?? $filePath;
         }
+
 
         $contentType = match ($extension) {
             'glb' => 'model/gltf-binary',

@@ -11,7 +11,7 @@ import {
   Tags,
 } from "lucide-react";
 import { toast } from "sonner";
-import { z } from "zod";
+import { chargeSchema } from "@/lib/schemas/charge-schema";
 
 import NumericInput from "@/components/form/NumericInput";
 import {
@@ -59,7 +59,7 @@ import type {
 } from "@/features/customer/types";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { positiveNumberStringSchema, zodIssuesToFieldErrors } from "@/features/forms/validation";
+import { zodIssuesToFieldErrors } from "@/lib/schemas/validation";
 
 type ChargeForm = {
   title: string;
@@ -79,13 +79,6 @@ const chargeTypes: Array<{ value: CustomerWorkJobChargeType; label: string }> = 
   { value: "discount", label: "Discount" },
   { value: "other", label: "Other" },
 ];
-
-const chargeSchema = z.object({
-  title: z.string().trim().min(2, "Charge title is required.").max(120, "Charge title is too long."),
-  description: z.string().trim().max(1000, "Description is too long.").optional(),
-  type: z.enum(["service_fee", "extra_material", "extra_labor", "delivery", "adjustment", "discount", "other"]),
-  amount: positiveNumberStringSchema("Amount", { max: 9999999 }),
-});
 
 export default function AdminWorkJobChargesCard({
   workJob,

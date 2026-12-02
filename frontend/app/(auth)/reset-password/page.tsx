@@ -7,19 +7,8 @@ import AppLogo from "@/components/ui/AppLogo";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { z } from "zod";
-import { requiredEmailSchema, strongPasswordSchema } from "@/features/forms/validation";
-
-const resetPasswordSchema = z
-  .object({
-    email: requiredEmailSchema(),
-    password: strongPasswordSchema("New password"),
-    password_confirmation: z.string().min(1, "Confirm new password is required."),
-  })
-  .refine((data) => data.password === data.password_confirmation, {
-    path: ["password_confirmation"],
-    message: "Passwords do not match.",
-  });
+import type { z } from "zod";
+import { resetPasswordSchema } from "@/lib/schemas/reset-password-schema";
 
 export default function ResetPasswordPage() {
   return (
