@@ -362,7 +362,7 @@ function paymentActions(workJob: CustomerWorkJob): PaymentAction[] {
       type: "full_payment",
       title: "Pay Balance",
       description: "Settle the open balance for this work job.",
-      amount: summary.remaining_amount,
+      amount: summary.next_due_amount ?? summary.remaining_amount,
       primary: true,
     });
   } else if (summary.down_payment_remaining_amount <= 0) {

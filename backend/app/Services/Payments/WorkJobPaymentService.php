@@ -46,11 +46,7 @@ class WorkJobPaymentService
         $isBackJob = (bool) $workJob->parent_work_job_id;
         $quotationTotal = $isBackJob ? 0.0 : $sourceQuotationTotal;
         $approvedChargesTotal = $this->approvedChargesTotal($workJob);
-        $configuredCheckoutDiscount = max((float) config('paypal.checkout_discount', 0), 0);
-        $checkoutDiscount = $isBackJob
-            ? 0.0
-            : min($configuredCheckoutDiscount, $quotationTotal + $approvedChargesTotal);
-        $discountTotal = $this->approvedDiscountTotal($workJob) + $checkoutDiscount;
+        $discountTotal = $this->approvedDiscountTotal($workJob);
         $pendingChargesTotal = $this->pendingChargesTotal($workJob);
         $payableTotal = max($quotationTotal + $approvedChargesTotal - $discountTotal, 0);
         $paid = $this->paidPayments($workJob)->sum(fn (Payment $payment) => $payment->netAmount());
@@ -91,6 +87,11 @@ class WorkJobPaymentService
                     ? PaymentType::FinalPayment->value
                     : PaymentType::FullPayment->value;
                 $nextDueAmount = $remaining;
+
+                $initialPayment = max((float) config('paypal.initial_payment', 0), 0);
+                if (! $downPaymentRequired && $paid <= 0 && $initialPayment > 0) {
+                    $nextDueAmount = min($initialPayment, $remaining);
+                }
             }
         }
 
@@ -132,6 +133,7 @@ class WorkJobPaymentService
             'additional_charge_amount' => round($additionalChargeAmount, 2),
             'next_due_type' => $nextDueType,
             'next_due_amount' => round($nextDueAmount, 2),
+            'initial_payment_amount' => round(max((float) config('paypal.initial_payment', 0), 0), 2),
             'has_pending_online_payment' => $pending > 0,
             'accepted_payment_types' => $acceptedPaymentTypeValues,
             'can_pay_down_payment' => in_array(PaymentType::DownPayment, $acceptedPaymentTypes, true),
@@ -394,6 +396,11 @@ class WorkJobPaymentService
             throw ValidationException::withMessages([
                 'type' => 'Use additional charge payment for post-payment charges.',
             ]);
+        }
+
+        $initialPayment = (float) ($summary['initial_payment_amount'] ?? 0);
+        if ((float) ($summary['paid_amount'] ?? 0) <= 0 && $initialPayment > 0) {
+            return min($initialPayment, (float) $summary['remaining_amount']);
         }
 
         return (float) $summary['remaining_amount'];
