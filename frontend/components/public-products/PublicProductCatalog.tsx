@@ -90,6 +90,7 @@ const CATALOG_SCROLL_RETURN_KEY = "sog_products_scroll_return";
 export default function PublicProductCatalog() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  console.log(searchParams.toString());
   const requestedCategoryId = searchParams.get("category_id") ?? "";
   const requestedCategorySlug = searchParams.get("category") ?? "";
   const activeHas3dModel = searchParams.get("has_3d_model") === "1" ? "1" : "";

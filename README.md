@@ -122,6 +122,7 @@ PAYPAL_MODE=sandbox
 PAYPAL_CLIENT_ID=your-sandbox-client-id
 PAYPAL_CLIENT_SECRET=your-sandbox-client-secret
 PAYPAL_CURRENCY=PHP
+PAYPAL_CHECKOUT_DISCOUNT=10
 ```
 
 Use the same Reverb values in the frontend environment later.

@@ -39,6 +39,7 @@ type ShowcaseItem = {
 };
 
 const SHOWCASE_ITEM_COUNT = 5;
+
 const heroTitle = (
   <>
     Glass &amp; aluminum,

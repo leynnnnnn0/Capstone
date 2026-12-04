@@ -47,9 +47,6 @@ export default function GetQuotePage() {
     if (!hydrated) return;
     let mounted = true;
 
-    // The quote page always loads active products first. If AR sent measurements
-    // through the ar_items query parameter, those measurements are converted into
-    // cart items after the products are available for product lookup/pricing.
     Promise.all([
       fetchQuoteProducts(),
       fetchCategories().catch(() => []),

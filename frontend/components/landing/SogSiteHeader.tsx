@@ -67,6 +67,7 @@ export default function SogSiteHeader({
 }: SogSiteHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
+
   const { user } = useCurrentUser({ redirectOnUnauthorized: false });
   const accountHref = primaryRole(user) === "customer" ? "/account" : "/dashboard";
   const accountLabel = user ? "Dashboard" : "Login";

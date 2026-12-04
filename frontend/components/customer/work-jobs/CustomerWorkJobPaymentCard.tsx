@@ -246,7 +246,7 @@ export default function CustomerWorkJobPaymentCard({
               {selectedAction?.title ?? "Pay with PayPal"}
             </DialogTitle>
             <DialogDescription>
-              You will pay {selectedAction ? formatPeso(selectedAction.amount) : ""} using PayPal sandbox or live checkout.
+              You will pay {selectedAction ? formatPeso(selectedAction.amount) : ""} using PayPal checkout.
             </DialogDescription>
           </DialogHeader>
 

@@ -55,6 +55,7 @@ const contactDetails = [
     eyebrow: "Facebook",
     title: "SOG Glass-Aluminum",
     text: "Official page name: SOG Glass-Aluminum Steel Fabrication Services.",
+    href: "https://www.facebook.com/sogaluminum",
   },
   {
     icon: Ruler,

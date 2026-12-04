@@ -46,7 +46,11 @@ class WorkJobPaymentService
         $isBackJob = (bool) $workJob->parent_work_job_id;
         $quotationTotal = $isBackJob ? 0.0 : $sourceQuotationTotal;
         $approvedChargesTotal = $this->approvedChargesTotal($workJob);
-        $discountTotal = $this->approvedDiscountTotal($workJob);
+        $configuredCheckoutDiscount = max((float) config('paypal.checkout_discount', 0), 0);
+        $checkoutDiscount = $isBackJob
+            ? 0.0
+            : min($configuredCheckoutDiscount, $quotationTotal + $approvedChargesTotal);
+        $discountTotal = $this->approvedDiscountTotal($workJob) + $checkoutDiscount;
         $pendingChargesTotal = $this->pendingChargesTotal($workJob);
         $payableTotal = max($quotationTotal + $approvedChargesTotal - $discountTotal, 0);
         $paid = $this->paidPayments($workJob)->sum(fn (Payment $payment) => $payment->netAmount());

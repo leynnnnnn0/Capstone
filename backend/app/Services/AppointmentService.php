@@ -46,7 +46,7 @@ class AppointmentService
                 $appointment->workers()->sync($validated['worker_ids']);
             }
 
-            // Auto-create quotation if customer included items
+
             if (! empty($validated['items'])) {
                 $this->quotationService->create([
                     'appointment_id' => $appointment->id,
