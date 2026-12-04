@@ -12,7 +12,7 @@ uses(RefreshDatabase::class);
 
 it('uploads before images for a quotation item', function () {
     Storage::fake('public');
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $quotationItem = QuotationItem::factory()->create();
 
     $response = $this->actingAs($admin)->postJson("/api/v1/quotation-items/{$quotationItem->id}/images", [
@@ -101,7 +101,7 @@ it('allows non admins to delete images they uploaded', function () {
     Storage::disk('public')->assertMissing($image->image_path);
 });
 
-it('allows admins to delete any quotation item image', function () {
+it('does not give admins quotation image access without the quotation role', function () {
     Storage::fake('public');
     $admin = User::factory()->create(['role' => 'admin']);
     $uploader = User::factory()->create(['role' => 'staff']);
@@ -110,10 +110,10 @@ it('allows admins to delete any quotation item image', function () {
 
     $this->actingAs($admin)
         ->deleteJson("/api/v1/quotation-item-images/{$image->id}")
-        ->assertOk();
+        ->assertForbidden();
 
-    $this->assertDatabaseMissing('quotation_item_images', ['id' => $image->id]);
-    Storage::disk('public')->assertMissing($image->image_path);
+    $this->assertDatabaseHas('quotation_item_images', ['id' => $image->id]);
+    Storage::disk('public')->assertExists($image->image_path);
 });
 
 function createQuotationItemImage(QuotationItem $quotationItem, User $uploader): QuotationItemImage

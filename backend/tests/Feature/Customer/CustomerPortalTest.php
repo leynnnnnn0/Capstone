@@ -80,6 +80,9 @@ it('allows customer edits only while appointment is pending', function () {
             'address' => 'Updated Address',
             'preferred_date' => now()->addDays(4)->format('Y-m-d'),
             'preferred_time' => 'morning',
+            'appointment_date' => now()->addDays(4)->format('Y-m-d'),
+            'appointment_time_from' => '09:00',
+            'travel_duration_minutes' => 60,
             'service_type' => 'inspection',
         ])
         ->assertStatus(422)

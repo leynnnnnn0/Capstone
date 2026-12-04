@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->admin = User::factory()->create(['role' => 'admin']);
+    $this->owner = User::factory()->create(['role' => 'owner']);
     $this->workers = User::factory(3)->create(['role' => 'staff']);
 });
 
@@ -32,7 +32,7 @@ $queryParams = fn () => [
 // ── Validation ────────────────────────────────────────────────────
 
 it('returns 422 when required fields are missing', function () {
-    $this->actingAs($this->admin)
+    $this->actingAs($this->owner)
         ->getJson('/api/v1/workers/available')
         ->assertStatus(422)
         ->assertJsonValidationErrors([
@@ -43,7 +43,7 @@ it('returns 422 when required fields are missing', function () {
 });
 
 it('returns 422 when time until is before time from', function () use ($queryParams) {
-    $this->actingAs($this->admin)
+    $this->actingAs($this->owner)
         ->getJson('/api/v1/workers/available?'.http_build_query([
             ...$queryParams(),
             'appointment_time_until' => '08:00', // before 09:00
@@ -55,7 +55,7 @@ it('returns 422 when time until is before time from', function () use ($queryPar
 // ── Happy Path ────────────────────────────────────────────────────
 
 it('returns all workers when none are booked', function () use ($queryParams) {
-    $response = $this->actingAs($this->admin)
+    $response = $this->actingAs($this->owner)
         ->getJson('/api/v1/workers/available?'.http_build_query($queryParams()));
 
     $response->assertStatus(200)
@@ -77,10 +77,10 @@ it('excludes workers already assigned to a conflicting appointment', function ()
     );
 
     // Act
-    $response = $this->actingAs($this->admin)
+    $response = $this->actingAs($this->owner)
         ->getJson('/api/v1/workers/available?'.http_build_query($queryParams()));
 
-    // Assert — 1 worker plus the admin are free
+    // Assert — 1 worker plus the owner are free
     $response->assertStatus(200)
         ->assertJsonCount(2, 'data');
 });
@@ -100,10 +100,10 @@ it('includes workers whose appointments do not overlap', function () use ($appoi
     );
 
     // Act — query for 09:00-11:00
-    $response = $this->actingAs($this->admin)
+    $response = $this->actingAs($this->owner)
         ->getJson('/api/v1/workers/available?'.http_build_query($queryParams()));
 
-    // Assert — all 3 workers plus the admin are still available
+    // Assert — all 3 workers plus the owner are still available
     $response->assertStatus(200)
         ->assertJsonCount(4, 'data');
 });
@@ -123,10 +123,10 @@ it('excludes workers only from confirmed on_the_way and in_progress appointments
     );
 
     // Act
-    $response = $this->actingAs($this->admin)
+    $response = $this->actingAs($this->owner)
         ->getJson('/api/v1/workers/available?'.http_build_query($queryParams()));
 
-    // Assert — all 3 workers plus the admin are available since completed doesn't block
+    // Assert — all 3 workers plus the owner are available since completed doesn't block
     $response->assertStatus(200)
         ->assertJsonCount(4, 'data');
 });
@@ -146,30 +146,39 @@ it('excludes current appointment from conflict check when rescheduling', functio
     );
 
     // Act — pass appointment_id to exclude it from conflict check
-    $response = $this->actingAs($this->admin)
+    $response = $this->actingAs($this->owner)
         ->getJson('/api/v1/workers/available?'.http_build_query([
             ...$queryParams(),
             'appointment_id' => $currentAppointment->id,
         ]));
 
-    // Assert — all 3 workers plus the admin are available because current appointment is excluded
+    // Assert — all 3 workers plus the owner are available because current appointment is excluded
     $response->assertStatus(200)
         ->assertJsonCount(4, 'data');
 });
 
-it('includes admins as assignable workers', function () use ($queryParams) {
-    $response = $this->actingAs($this->admin)
+it('includes owners as assignable workers', function () use ($queryParams) {
+    $response = $this->actingAs($this->owner)
         ->getJson('/api/v1/workers/available?'.http_build_query($queryParams()));
 
     $response->assertStatus(200)
         ->assertJsonFragment([
-            'id' => $this->admin->id,
-            'full_name' => $this->admin->full_name,
+            'id' => $this->owner->id,
+            'full_name' => $this->owner->full_name,
         ]);
 });
 
+it('does not include admins as assignable workers', function () use ($queryParams) {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($this->owner)
+        ->getJson('/api/v1/workers/available?'.http_build_query($queryParams()))
+        ->assertOk()
+        ->assertJsonMissing(['id' => $admin->id]);
+});
+
 it('returns correct worker fields', function () use ($queryParams) {
-    $response = $this->actingAs($this->admin)
+    $response = $this->actingAs($this->owner)
         ->getJson('/api/v1/workers/available?'.http_build_query($queryParams()));
 
     $response->assertStatus(200)

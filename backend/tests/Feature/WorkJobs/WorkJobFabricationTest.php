@@ -30,7 +30,7 @@ function fabricationWorkJobPayload(User $worker, array $overrides = []): array
 }
 
 it('creates fabrication tracking while keeping down payment optional', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $worker = User::factory()->staff()->create();
 
     $this->actingAs($admin)
@@ -49,7 +49,7 @@ it('creates fabrication tracking while keeping down payment optional', function 
 });
 
 it('requires an expected completion date when fabrication is active', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $workJob = WorkJob::factory()->create([
         'fabrication_status' => FabricationStatus::Pending,
     ]);
@@ -65,7 +65,7 @@ it('requires an expected completion date when fabrication is active', function (
 
 it('updates fabrication progress, customer estimate, timestamps, and activity', function () {
     CarbonImmutable::setTestNow('2026-07-17 09:00:00');
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $workJob = WorkJob::factory()->create([
         'fabrication_status' => FabricationStatus::Queued,
         'fabrication_expected_completion_date' => '2026-07-22',
@@ -93,7 +93,7 @@ it('updates fabrication progress, customer estimate, timestamps, and activity', 
 });
 
 it('marks fabrication ready for installation without requiring a future estimate', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $workJob = WorkJob::factory()->create([
         'fabrication_status' => FabricationStatus::QualityCheck,
         'fabrication_expected_completion_date' => now()->format('Y-m-d'),
@@ -111,7 +111,7 @@ it('marks fabrication ready for installation without requiring a future estimate
 });
 
 it('requires a customer-visible reason when fabrication is placed on hold', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $workJob = WorkJob::factory()->create([
         'fabrication_status' => FabricationStatus::InProgress,
     ]);

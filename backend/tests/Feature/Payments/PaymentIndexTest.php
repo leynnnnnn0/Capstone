@@ -11,18 +11,18 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-function paymentAdminUser(): User
+function paymentOwnerUser(): User
 {
     test()->seed(RoleAndPermissionSeeder::class);
 
-    $user = User::factory()->create(['role' => 'admin']);
-    $user->assignRole('admin');
+    $user = User::factory()->create(['role' => 'owner']);
+    $user->assignRole('owner');
 
     return $user;
 }
 
-it('lists paginated payments with summary data for admins', function () {
-    $admin = paymentAdminUser();
+it('lists paginated payments with summary data for owners', function () {
+    $admin = paymentOwnerUser();
     $workJob = WorkJob::factory()->create([
         'first_name' => 'Juan',
         'last_name' => 'Dela Cruz',
@@ -56,7 +56,7 @@ it('lists paginated payments with summary data for admins', function () {
 });
 
 it('hides cancelled checkout attempts by default but keeps them filterable', function () {
-    $admin = paymentAdminUser();
+    $admin = paymentOwnerUser();
     $workJob = WorkJob::factory()->create();
 
     Payment::query()->create([

@@ -14,7 +14,7 @@ use Spatie\LaravelPdf\Facades\Pdf;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->admin = User::factory()->create(['role' => 'admin']);
+    $this->admin = User::factory()->create(['role' => 'owner']);
 
     // Create a confirmed appointment
     $this->appointment = Appointment::factory()->create([

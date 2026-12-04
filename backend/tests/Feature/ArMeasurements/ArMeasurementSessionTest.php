@@ -262,10 +262,10 @@ it('allows operations staff to access and review any appointment measurement', f
         ->assertOk()
         ->assertJsonPath('data.status', 'reviewed')
         ->assertJsonPath('data.reviewed_by.id', $staff->id);
-})->with(['admin', 'owner']);
+})->with(['owner']);
 
 it('requires review notes when staff requests a retake', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $customer = User::factory()->create(['role' => 'customer']);
     $appointment = Appointment::factory()->create(['user_id' => $customer->id]);
     $session = createArSession($appointment, $customer, ['source' => 'customer']);

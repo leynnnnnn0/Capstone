@@ -14,18 +14,18 @@ use Spatie\LaravelPdf\Facades\Pdf;
 
 uses(RefreshDatabase::class);
 
-function salesReportAdminUser(): User
+function salesReportOwnerUser(): User
 {
     test()->seed(RoleAndPermissionSeeder::class);
 
-    $user = User::factory()->create(['role' => 'admin']);
-    $user->assignRole('admin');
+    $user = User::factory()->create(['role' => 'owner']);
+    $user->assignRole('owner');
 
     return $user;
 }
 
-it('returns sales report metrics, charts, tables, and export rows for admins', function () {
-    $admin = salesReportAdminUser();
+it('returns sales report metrics, charts, tables, and export rows for owners', function () {
+    $admin = salesReportOwnerUser();
     $quotation = Quotation::factory()->noDiscount()->create();
     $workJob = WorkJob::factory()->create([
         'quotation_id' => $quotation->id,
@@ -95,7 +95,7 @@ it('prevents workers from viewing the sales report', function () {
 });
 
 it('exports sales reports as real excel and csv downloads', function () {
-    $admin = salesReportAdminUser();
+    $admin = salesReportOwnerUser();
     $quotation = Quotation::factory()->noDiscount()->create();
     $workJob = WorkJob::factory()->create([
         'quotation_id' => $quotation->id,
@@ -141,7 +141,7 @@ it('exports sales reports as real excel and csv downloads', function () {
 it('exports the sales report as a pdf download', function () {
     Pdf::fake();
 
-    $admin = salesReportAdminUser();
+    $admin = salesReportOwnerUser();
     $quotation = Quotation::factory()->noDiscount()->create();
     $workJob = WorkJob::factory()->create([
         'quotation_id' => $quotation->id,

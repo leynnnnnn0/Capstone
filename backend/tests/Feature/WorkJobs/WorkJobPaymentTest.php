@@ -37,7 +37,7 @@ function payableWorkJob(array $workJobAttributes = [], float $total = 10000): Wo
 }
 
 it('stores down payment terms when creating a work job', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $worker = User::factory()->staff()->create();
 
     $payload = [
@@ -66,7 +66,7 @@ it('stores down payment terms when creating a work job', function () {
 });
 
 it('records a manual down payment and updates the payment summary', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $workJob = payableWorkJob([
         'is_down_payment_required' => true,
         'down_payment_percentage' => 20,
@@ -94,7 +94,7 @@ it('records a manual down payment and updates the payment summary', function () 
 });
 
 it('prevents a final payment before the required down payment is completed', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $workJob = payableWorkJob([
         'is_down_payment_required' => true,
         'down_payment_percentage' => 20,
@@ -113,7 +113,7 @@ it('prevents a final payment before the required down payment is completed', fun
 });
 
 it('does not allow manual payments on cancelled work jobs', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $workJob = payableWorkJob([
         'status' => 'cancelled',
     ]);
@@ -144,7 +144,7 @@ it('allows assigned workers to record manual payments', function () {
 });
 
 it('adds approved work job charges to the payable balance', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $workJob = payableWorkJob(total: 7000);
 
     $this->actingAs($admin)
@@ -165,10 +165,11 @@ it('adds approved work job charges to the payable balance', function () {
 });
 
 it('keeps pending approval charges out of the payable balance', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $worker = User::factory()->create(['role' => 'staff']);
     $workJob = payableWorkJob(total: 7000);
+    $workJob->workers()->attach($worker);
 
-    $this->actingAs($admin)
+    $this->actingAs($worker)
         ->postJson("/api/v1/work-jobs/{$workJob->id}/charges", [
             'title' => 'Possible delivery adjustment',
             'type' => WorkJobChargeType::Delivery->value,
@@ -182,7 +183,7 @@ it('keeps pending approval charges out of the payable balance', function () {
 });
 
 it('uses additional charge payments for approved extras added after full payment', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $workJob = payableWorkJob(total: 7000);
 
     $this->actingAs($admin)
@@ -230,7 +231,7 @@ it('uses additional charge payments for approved extras added after full payment
 });
 
 it('does not re-bill the original quotation on back jobs', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $source = payableWorkJob(total: 7000);
     $backJob = WorkJob::factory()->create([
         'parent_work_job_id' => $source->id,
@@ -259,7 +260,7 @@ it('does not re-bill the original quotation on back jobs', function () {
 });
 
 it('collects only approved extra charges on back jobs', function () {
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $source = payableWorkJob(total: 7000);
     $backJob = WorkJob::factory()->create([
         'parent_work_job_id' => $source->id,
@@ -344,7 +345,7 @@ it('reuses a fresh pending paypal checkout for the same work job payment type an
 
 it('cancels stale pending paypal checkout attempts when a new amount is due', function () {
     $customer = User::factory()->create(['role' => 'customer']);
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $workJob = payableWorkJob(total: 7000);
 
     $payPal = Mockery::mock(PayPalClient::class);
@@ -382,7 +383,7 @@ it('cancels stale pending paypal checkout attempts when a new amount is due', fu
 
 it('cancels pending paypal checkout attempts when an offline payment is recorded', function () {
     $customer = User::factory()->create(['role' => 'customer']);
-    $admin = User::factory()->create(['role' => 'admin']);
+    $admin = User::factory()->create(['role' => 'owner']);
     $workJob = payableWorkJob(total: 7000);
 
     $payPal = Mockery::mock(PayPalClient::class);

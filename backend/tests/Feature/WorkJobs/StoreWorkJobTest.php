@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Event;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->admin = User::factory()->create(['role' => 'admin']);
+    $this->admin = User::factory()->create(['role' => 'owner']);
     $this->workers = User::factory(2)->create(['role' => 'staff']);
 
     Event::fake([WorkJobCreated::class]);

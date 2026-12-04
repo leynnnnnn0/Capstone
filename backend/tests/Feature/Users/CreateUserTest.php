@@ -9,7 +9,7 @@ use Spatie\Permission\Models\Permission;
 
 uses(RefreshDatabase::class);
 
-it('creates an owner with all web permissions through the Sanctum API', function () {
+it('creates an owner with the owner role permissions through the Sanctum API', function () {
     $this->seed(RoleAndPermissionSeeder::class);
     $admin = User::factory()->create(['role' => 'admin']);
     $admin->assignRole('admin');
@@ -33,6 +33,7 @@ it('creates an owner with all web permissions through the Sanctum API', function
     $owner = User::query()->where('username', 'new-owner')->firstOrFail();
 
     expect($owner->getRoleNames()->all())->toBe(['owner'])
-        ->and($owner->getDirectPermissions()->pluck('name')->all())
-        ->toEqualCanonicalizing(RoleAndPermissionSeeder::PERMISSIONS);
+        ->and($owner->getDirectPermissions()->pluck('name')->all())->toBe([])
+        ->and($owner->getAllPermissions()->pluck('name')->all())
+        ->toEqualCanonicalizing(RoleAndPermissionSeeder::ROLES['owner']);
 });
