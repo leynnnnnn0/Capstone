@@ -218,7 +218,7 @@ export default function CustomerWorkJobPaymentCard({
             {paidPayments.map((payment) => (
               <div key={payment.id} className="flex items-start justify-between gap-3 rounded-lg border bg-slate-50 px-3 py-2 text-xs">
                 <div>
-                  <p className="font-medium text-slate-900">{paymentHistoryLabel(payment, summary.payable_total ?? summary.quotation_total)}</p>
+                  <p className="font-medium text-slate-900">{payment.type_label}</p>
                   <p className="mt-0.5 text-slate-500">
                     {payment.method_label}
                     {payment.paid_at ? ` · ${formatDate(payment.paid_at)}` : ""}
@@ -326,14 +326,6 @@ function isCapturedPaymentStatus(status: CustomerPaymentStatus) {
 
 function paymentNetAmount(payment: CustomerPayment) {
   return Number(payment.net_amount ?? payment.amount ?? 0);
-}
-
-function paymentHistoryLabel(payment: CustomerPayment, total: number) {
-  const amount = Number(payment.amount ?? 0);
-
-  return payment.type === "full_payment" && amount > 0 && amount < Number(total)
-    ? "Initial Payment"
-    : payment.type_label;
 }
 
 function paymentActions(workJob: CustomerWorkJob): PaymentAction[] {

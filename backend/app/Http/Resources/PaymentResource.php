@@ -15,7 +15,7 @@ class PaymentResource extends JsonResource
             'work_job_id' => $this->work_job_id,
             'quotation_id' => $this->quotation_id,
             'type' => $this->type?->value,
-            'type_label' => $this->type?->label(),
+            'type_label' => $this->displayTypeLabel(),
             'method' => $this->method?->value,
             'method_label' => $this->method?->label(),
             'status' => $this->status?->value,

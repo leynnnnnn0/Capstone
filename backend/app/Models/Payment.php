@@ -122,6 +122,30 @@ class Payment extends Model implements AuditableContract
             : 0;
     }
 
+    public function displayTypeLabel(): string
+    {
+        $label = $this->type?->label() ?? 'Payment';
+
+        if ($this->type !== PaymentType::FullPayment) {
+            return $label;
+        }
+
+        $recordedSummary = data_get($this->metadata, 'summary_at_creation')
+            ?? data_get($this->metadata, 'summary_at_recording', []);
+        $recordedTotal = data_get($recordedSummary, 'payable_total');
+
+        if (
+            data_get($recordedSummary, 'down_payment_required')
+            && (float) $this->amount <= (float) data_get($recordedSummary, 'down_payment_amount', 0)
+        ) {
+            return 'Down Payment';
+        }
+
+        return $recordedTotal !== null && (float) $this->amount < (float) $recordedTotal
+            ? 'Partial Payment'
+            : $label;
+    }
+
     public function canRefund(): bool
     {
         return $this->refundableAmount() > 0;

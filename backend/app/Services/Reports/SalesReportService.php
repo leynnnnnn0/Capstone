@@ -327,7 +327,7 @@ class SalesReportService
             'phone' => $workJob?->phone_number,
             'email' => $workJob?->email ?: $payment->provider_payer_email,
             'type' => $payment->type?->value,
-            'type_label' => $payment->type?->label(),
+            'type_label' => $payment->displayTypeLabel(),
             'method' => $payment->method?->value,
             'method_label' => $payment->method?->label(),
             'status' => $payment->status?->value,
