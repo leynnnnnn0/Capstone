@@ -57,6 +57,10 @@ function createDefaultForm(): QuoteCheckoutFields {
     address_lng: "",
     preferred_date: minimumBookingDate(),
     preferred_time: "afternoon",
+    appointment_date: minimumBookingDate(),
+    appointment_time_from: "",
+    appointment_time_until: "",
+    travel_duration_minutes: 60,
     additional_notes: "",
     consent: false,
   };
@@ -230,6 +234,8 @@ export default function QuoteCheckoutForm({
 
             <BookingScheduleFields
               className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2"
+              addressLat={data.address_lat}
+              addressLng={data.address_lng}
               preferredDate={data.preferred_date}
               preferredTime={data.preferred_time}
               dateError={errors.preferred_date}
@@ -249,6 +255,15 @@ export default function QuoteCheckoutForm({
                 });
               }}
               onPreferredTimeChange={(value) => setField("preferred_time", value)}
+              onExactScheduleChange={(date, start, durationMinutes) => {
+                setData((current) => ({
+                  ...current,
+                  appointment_date: date,
+                  appointment_time_from: start,
+                  appointment_time_until: "",
+                  travel_duration_minutes: durationMinutes,
+                }));
+              }}
             />
 
             <div className="mb-4">

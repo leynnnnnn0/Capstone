@@ -51,10 +51,11 @@ it('creates appointment without items', function () use ($appointmentPayload) {
 });
 
 it('allows admin to create a confirmed appointment with schedule and workers', function () use ($appointmentPayload) {
-    $worker = User::factory()->create();
+    $admin = User::factory()->create(['role' => 'admin']);
+    $worker = User::factory()->create(['role' => 'staff']);
     $appointmentDate = now()->addDays(4)->format('Y-m-d');
 
-    $this->postJson('/api/v1/appointments', [
+    $this->actingAs($admin)->postJson('/api/v1/appointments', [
         ...$appointmentPayload(),
         'preferred_date' => null,
         'preferred_time' => null,

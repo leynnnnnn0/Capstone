@@ -24,6 +24,10 @@ export const customerAppointmentSchema = z
     preferred_time: z.enum(["morning", "afternoon"], {
       message: "Preferred time is required.",
     }),
+    appointment_date: requiredDateSchema("Appointment date"),
+    appointment_time_from: z.string().regex(/^\d{2}:\d{2}$/, "Start time is required."),
+    appointment_time_until: z.string().optional(),
+    travel_duration_minutes: z.number().int().min(20).max(480),
     service_type: z.string().min(1, "Service type is required."),
     service_type_other: z.string().trim().optional(),
     additional_notes: z.string().max(2000, "Notes must be 2000 characters or fewer.").optional(),

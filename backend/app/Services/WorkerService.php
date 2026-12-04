@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\AppointmentStatus;
 use App\Enums\WorkJobStatus;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 
 class WorkerService
@@ -19,17 +20,20 @@ class WorkerService
         return User::query()
             ->where(function ($query) {
                 $query
-                    ->whereIn('role', ['staff', 'admin'])
-                    ->orWhereHas('roles', fn ($query) => $query->whereIn('name', ['staff', 'admin']));
+                    ->whereIn('role', ['staff', 'owner'])
+                    ->orWhereHas('roles', fn ($query) => $query->whereIn('name', ['staff', 'owner']));
             })
             ->whereDoesntHave('appointments', function ($query) use ($date, $from, $to, $excludeAppointmentId) {
                 $query->where('appointment_date', $date)
                     ->where('appointment_time_from', '<', $to)
                     ->where('appointment_time_until', '>', $from)
                     ->whereIn('status', [
+                        AppointmentStatus::Pending->value,
                         AppointmentStatus::Confirmed->value,
+                        AppointmentStatus::Rescheduled->value,
                         AppointmentStatus::OnTheWay->value,
                         AppointmentStatus::InProgress->value,
+                        AppointmentStatus::Reopened->value,
                     ])
                     ->when(
                         $excludeAppointmentId,
@@ -54,5 +58,34 @@ class WorkerService
                     );
             })
             ->get(['id', 'first_name', 'last_name']);
+    }
+
+    public function availableSlots(string $date, int $durationMinutes, ?int $excludeAppointmentId = null): array
+    {
+        $durationMinutes = self::roundedDuration($durationMinutes);
+        $slots = [];
+        $start = CarbonImmutable::createFromFormat('Y-m-d H:i', "{$date} 08:00", 'Asia/Manila');
+        $closing = CarbonImmutable::createFromFormat('Y-m-d H:i', "{$date} 17:00", 'Asia/Manila');
+
+        for ($cursor = $start; $cursor->addMinutes($durationMinutes)->lte($closing); $cursor = $cursor->addMinutes(30)) {
+            $from = $cursor->format('H:i');
+            $until = $cursor->addMinutes($durationMinutes)->format('H:i');
+            $workers = $this->getAvailable($date, $from, $until, $excludeAppointmentId);
+
+            if ($workers->isNotEmpty()) {
+                $slots[] = [
+                    'start_time' => $from,
+                    'end_time' => $until,
+                    'available_workers' => $workers->count(),
+                ];
+            }
+        }
+
+        return $slots;
+    }
+
+    public static function roundedDuration(int $minutes): int
+    {
+        return (int) (ceil($minutes / 5) * 5);
     }
 }

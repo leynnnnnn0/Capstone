@@ -107,7 +107,12 @@ class CustomerOtpService
 
         $otp->update(['consumed_at' => now()]);
 
-        return $this->findOrCreateCustomer($contact, $contactType);
+        $customer = $this->findOrCreateCustomer($contact, $contactType);
+        if ($contactType === 'email' && strcasecmp((string) $customer->email, $contact) === 0 && ! $customer->email_verified_at) {
+            $customer->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        return $customer;
     }
 
     private function sendCode(string $contact, string $contactType, string $code): void

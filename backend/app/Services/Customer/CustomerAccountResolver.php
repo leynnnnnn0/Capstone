@@ -143,7 +143,7 @@ class CustomerAccountResolver
             'phone_number' => $phone,
             'password' => Str::password(32),
             'role' => 'customer',
-            'email_verified_at' => $email ? now() : null,
+            'email_verified_at' => null,
         ]);
 
         $this->assignCustomerRole($customer);
@@ -169,7 +169,6 @@ class CustomerAccountResolver
             'last_name' => $user->last_name ?: ($data['last_name'] ?? null),
             'email' => $user->email ?: $email,
             'phone_number' => $user->phone_number ?: $phone,
-            'email_verified_at' => $user->email_verified_at ?: ($email ? now() : null),
         ])->save();
     }
 

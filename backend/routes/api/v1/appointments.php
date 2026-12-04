@@ -12,6 +12,9 @@ use App\Http\Controllers\Appointments\RescheduleAppointmentController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('appointments')->group(function () {
+    Route::post('{appointment}/verify-email', \App\Http\Controllers\Appointments\VerifyAppointmentEmailController::class)
+        ->middleware(['signed:relative', 'throttle:10,1'])
+        ->name('appointments.verify-email');
     Route::get('/availability', [\App\Http\Controllers\Appointments\AppointmentAvailabilityController::class, 'show']);
     Route::post('/', [AppointmentController::class, 'store'])
         ->middleware('throttle:public-booking');

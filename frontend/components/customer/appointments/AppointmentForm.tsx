@@ -183,6 +183,8 @@ export default function AppointmentForm({
         <div className="mt-4">
           <BookingScheduleFields
             currentSlot={appointment ? { date: appointment.preferred_date, time: appointment.preferred_time } : undefined}
+            addressLat={data.address_lat}
+            addressLng={data.address_lng}
             preferredDate={data.preferred_date}
             preferredTime={data.preferred_time}
             dateError={errors.preferred_date}
@@ -192,6 +194,15 @@ export default function AppointmentForm({
               setErrors((current) => ({ ...current, preferred_date: undefined, preferred_time: undefined, form: undefined }));
             }}
             onPreferredTimeChange={(value) => setField("preferred_time", value)}
+            onExactScheduleChange={(date, start, durationMinutes) => {
+              setData((current) => ({
+                ...current,
+                appointment_date: date,
+                appointment_time_from: start,
+                appointment_time_until: "",
+                travel_duration_minutes: durationMinutes,
+              }));
+            }}
           />
         </div>
 

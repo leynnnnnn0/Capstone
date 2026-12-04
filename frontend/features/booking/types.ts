@@ -11,6 +11,10 @@ export type BookingForm = {
   address_lng: string;
   preferred_date: string;
   preferred_time: PreferredTime;
+  appointment_date: string;
+  appointment_time_from: string;
+  appointment_time_until: string;
+  travel_duration_minutes: number;
   service_type: "quotation";
   service_type_other: string;
   additional_notes: string;

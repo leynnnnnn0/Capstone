@@ -18,7 +18,7 @@ class AppointmentBookedMail extends Mailable
     /**
      * Create a new message instance.
      */
-    public function __construct(public readonly Appointment $appointment) {}
+    public function __construct(public readonly Appointment $appointment, public readonly string $verificationUrl) {}
 
     /**
      * Get the message envelope.
@@ -26,7 +26,7 @@ class AppointmentBookedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: "Your Appointment {$this->appointment->appointment_number} has been Booked"
+            subject: "Verify your email to confirm appointment {$this->appointment->appointment_number}"
         );
     }
 
@@ -37,6 +37,9 @@ class AppointmentBookedMail extends Mailable
     {
         return new Content(
             view: 'emails.appointments.booked',
+            with: [
+                'verificationPageUrl' => rtrim(config('app.frontend_url'), '/').'/verify-appointment?verification='.rawurlencode($this->verificationUrl),
+            ],
         );
     }
 

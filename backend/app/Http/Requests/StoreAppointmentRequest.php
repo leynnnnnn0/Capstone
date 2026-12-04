@@ -118,10 +118,10 @@ class StoreAppointmentRequest extends FormRequest
             'appointment_time_until' => [
                 'nullable',
                 'date_format:H:i',
-                'required_with:appointment_time_from',
-                Rule::requiredIf(fn () => $this->input('status') === AppointmentStatus::Confirmed->value),
+                Rule::requiredIf(fn () => $this->input('status') === AppointmentStatus::Confirmed->value && ! $this->filled('travel_duration_minutes')),
                 'after:appointment_time_from',
             ],
+            'travel_duration_minutes' => ['nullable', 'integer', 'min:20', 'max:480'],
 
             // ── Status ───────────────────────────────────────────────────────
             'status' => [

@@ -56,6 +56,10 @@ export type QuoteCheckoutForm = {
   address_lng: string;
   preferred_date: string;
   preferred_time: PreferredTime;
+  appointment_date: string;
+  appointment_time_from: string;
+  appointment_time_until: string;
+  travel_duration_minutes: number;
   additional_notes: string;
   consent: boolean;
 };

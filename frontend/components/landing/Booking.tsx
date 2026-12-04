@@ -333,6 +333,8 @@ export default function Booking() {
             </div>
 
             <BookingScheduleFields
+              addressLat={data.address_lat}
+              addressLng={data.address_lng}
               preferredDate={data.preferred_date}
               preferredTime={data.preferred_time}
               dateError={fieldError("preferred_date")}
@@ -354,6 +356,15 @@ export default function Booking() {
               onPreferredTimeChange={(value) =>
                 setField("preferred_time", value)
               }
+              onExactScheduleChange={(date, start, durationMinutes) => {
+                setData((current) => ({
+                  ...current,
+                  appointment_date: date,
+                  appointment_time_from: start,
+                  appointment_time_until: "",
+                  travel_duration_minutes: durationMinutes,
+                }));
+              }}
             />
 
             <div className="flex flex-col gap-1.5">

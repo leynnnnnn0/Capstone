@@ -18,6 +18,8 @@ use App\Models\Appointment;
 use App\Services\AppointmentService;
 use App\Services\Customer\CustomerRecordAccess;
 use App\Services\QuotationService;
+use App\Services\WorkerService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -59,9 +61,11 @@ class CustomerAppointmentController extends Controller
         $payload = [
             ...$request->validated(),
             'user_id' => $user->id,
+            'status' => AppointmentStatus::Pending->value,
             'email' => $request->validated('email') ?: $user->email,
             'phone_number' => $request->validated('phone_number') ?: $user->phone_number,
         ];
+        unset($payload['worker_ids']);
 
         try {
             $appointment = $this->appointmentService->create($payload, $user)
@@ -157,7 +161,22 @@ class CustomerAppointmentController extends Controller
             if (($validated['preferred_date'] ?? $appointment->preferred_date) !== $appointment->preferred_date || ($validated['preferred_time'] ?? $appointment->preferred_time) !== $appointment->preferred_time) {
                 app(\App\Services\AppointmentAvailability::class)->lockAndEnsure($validated['preferred_date'], $validated['preferred_time'], $appointment->id);
             }
-            $appointment->update(Arr::except($validated, ['items']));
+            $start = CarbonImmutable::createFromFormat('Y-m-d H:i', "{$validated['appointment_date']} {$validated['appointment_time_from']}", 'Asia/Manila');
+            $until = $start->addMinutes(WorkerService::roundedDuration((int) $validated['travel_duration_minutes']))->format('H:i');
+            $workers = app(WorkerService::class)->getAvailable(
+                $validated['appointment_date'],
+                $validated['appointment_time_from'],
+                $until,
+                $appointment->id,
+            );
+            if ($workers->isEmpty()) {
+                throw new SlotFullException('That appointment time is no longer available. Please choose another slot.');
+            }
+            $appointment->update([
+                ...Arr::except($validated, ['items', 'travel_duration_minutes']),
+                'appointment_time_until' => $until,
+            ]);
+            $appointment->workers()->sync([$workers->first()->id]);
 
             if (!empty($validated['items'])) {
                 if ($appointment->quotation) {

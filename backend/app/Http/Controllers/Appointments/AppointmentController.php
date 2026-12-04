@@ -123,6 +123,11 @@ class AppointmentController extends Controller
             $payload = $request->validated();
             $actor = $request->user();
 
+            if (! $actor || $actor->isCustomer()) {
+                $payload['status'] = AppointmentStatus::Pending->value;
+                unset($payload['worker_ids']);
+            }
+
             if (! $actor || $actor->isCustomer() || empty($payload['user_id'])) {
                 $payload['user_id'] = $this->customerAccountResolver
                     ->resolveForBooking($payload, $actor)

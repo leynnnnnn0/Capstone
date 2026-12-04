@@ -24,6 +24,10 @@ export const quoteCheckoutSchema = z.object({
   preferred_time: z.enum(["morning", "afternoon"], {
     message: "Preferred time is required.",
   }),
+  appointment_date: requiredDateSchema("Appointment date"),
+  appointment_time_from: z.string().regex(/^\d{2}:\d{2}$/, "Start time is required."),
+  appointment_time_until: z.string().optional(),
+  travel_duration_minutes: z.number().int().min(20).max(480),
   additional_notes: z.string().max(2000).optional(),
   consent: z.boolean().refine(Boolean, "You must agree to be contacted."),
 }).superRefine((data, context) => {

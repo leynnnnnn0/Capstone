@@ -13,13 +13,15 @@ use App\Exceptions\InvalidStatusTransitionException;
 use App\Exceptions\SlotFullException;
 use App\Models\Appointment;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class AppointmentService
 {
     public function __construct(
-        private readonly QuotationService $quotationService
+        private readonly QuotationService $quotationService,
+        private readonly WorkerService $workerService
     ) {}
 
     /**
@@ -35,12 +37,52 @@ class AppointmentService
         $appointment = DB::transaction(function () use ($validated, $actor) {
             app(AppointmentAvailability::class)->lockAndEnsure($validated['preferred_date'], $validated['preferred_time']);
             $status = AppointmentStatus::tryFrom($validated['status'] ?? AppointmentStatus::Pending->value) ?? AppointmentStatus::Pending;
+            if (
+                $status === AppointmentStatus::Pending
+                && $actor?->isCustomer()
+                && $actor->email_verified_at
+                && strcasecmp((string) $actor->email, (string) ($validated['email'] ?? '')) === 0
+                && ! empty($validated['appointment_date'])
+                && ! empty($validated['appointment_time_from'])
+            ) {
+                $status = AppointmentStatus::Confirmed;
+            }
+
+            if (! empty($validated['appointment_date']) && ! empty($validated['appointment_time_from']) && isset($validated['travel_duration_minutes'])) {
+                $start = CarbonImmutable::createFromFormat('Y-m-d H:i', "{$validated['appointment_date']} {$validated['appointment_time_from']}", 'Asia/Manila');
+                $validated['appointment_time_until'] = $start->addMinutes(WorkerService::roundedDuration((int) $validated['travel_duration_minutes']))->format('H:i');
+            }
 
             $appointment = Appointment::create([
                 ...Arr::except($validated, ['items', 'worker_ids', 'quotation_notes', 'quotation_expires_at']),
                 'status' => $status,
                 'consent_given_at' => $validated['consent'] ? now() : null,
             ]);
+
+            if (! empty($validated['appointment_date']) && ! empty($validated['appointment_time_from']) && ! empty($validated['appointment_time_until'])) {
+                DB::table('appointment_slot_locks')->insertOrIgnore([
+                    'slot_date' => $validated['appointment_date'],
+                    'slot_time' => $validated['appointment_time_from'],
+                ]);
+                DB::table('appointment_slot_locks')
+                    ->where('slot_date', $validated['appointment_date'])
+                    ->where('slot_time', $validated['appointment_time_from'])
+                    ->lockForUpdate()
+                    ->first();
+
+                $workers = $this->workerService->getAvailable(
+                    $validated['appointment_date'],
+                    $validated['appointment_time_from'],
+                    $validated['appointment_time_until'],
+                    $appointment->id,
+                );
+
+                if ($workers->isEmpty()) {
+                    throw new SlotFullException('That appointment time is no longer available. Please choose another slot.');
+                }
+
+                $appointment->workers()->sync([$workers->first()->id]);
+            }
 
             if ($status === AppointmentStatus::Confirmed && ! empty($validated['worker_ids'])) {
                 $appointment->workers()->sync($validated['worker_ids']);
@@ -59,7 +101,11 @@ class AppointmentService
             return $appointment;
         });
 
-        AppointmentBooked::dispatch($appointment, $actor);
+        if ($appointment->status === AppointmentStatus::Confirmed) {
+            AppointmentConfirmed::dispatch($appointment, $actor);
+        } else {
+            AppointmentBooked::dispatch($appointment, $actor);
+        }
 
         return $appointment;
     }
@@ -81,6 +127,26 @@ class AppointmentService
 
             if (array_key_exists('worker_ids', $validated)) {
                 $appointment->workers()->sync($validated['worker_ids'] ?? []);
+            }
+
+            if (
+                $appointment->status === AppointmentStatus::Pending
+                && ! empty($validated['appointment_date'])
+                && ! empty($validated['appointment_time_from'])
+                && ! empty($validated['appointment_time_until'])
+            ) {
+                $workers = $this->workerService->getAvailable(
+                    $validated['appointment_date'],
+                    $validated['appointment_time_from'],
+                    $validated['appointment_time_until'],
+                    $appointment->id,
+                );
+
+                if ($workers->isEmpty()) {
+                    throw new SlotFullException('That appointment time is no longer available. Please choose another slot.');
+                }
+
+                $appointment->workers()->sync([$workers->first()->id]);
             }
 
             if (! empty($validated['items'])) {
