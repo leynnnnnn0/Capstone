@@ -103,3 +103,51 @@ it('prevents workers from viewing all payments', function () {
         ->getJson('/api/v1/payments')
         ->assertForbidden();
 });
+
+it('filters and reports partial and final payments by their recorded category', function () {
+    $owner = paymentOwnerUser();
+    $workJob = WorkJob::factory()->create();
+
+    Payment::query()->create([
+        'work_job_id' => $workJob->id,
+        'type' => PaymentType::FullPayment,
+        'method' => PaymentMethod::PayPal,
+        'status' => PaymentStatus::Paid,
+        'amount' => 10,
+        'currency' => 'PHP',
+        'paid_at' => now(),
+        'metadata' => ['summary_at_creation' => ['remaining_amount' => 6000, 'paid_amount' => 0]],
+    ]);
+    Payment::query()->create([
+        'work_job_id' => $workJob->id,
+        'type' => PaymentType::FullPayment,
+        'method' => PaymentMethod::Cash,
+        'status' => PaymentStatus::Paid,
+        'amount' => 5990,
+        'currency' => 'PHP',
+        'paid_at' => now(),
+        'metadata' => ['summary_at_recording' => ['remaining_amount' => 5990, 'paid_amount' => 10]],
+    ]);
+
+    $this->actingAs($owner)
+        ->getJson('/api/v1/payments?type=partial_payment')
+        ->assertOk()
+        ->assertJsonPath('meta.total', 1)
+        ->assertJsonPath('data.0.type', 'full_payment')
+        ->assertJsonPath('data.0.category', 'partial_payment')
+        ->assertJsonPath('data.0.type_label', 'Partial Payment');
+
+    $this->actingAs($owner)
+        ->getJson('/api/v1/payments?type=full_payment')
+        ->assertOk()
+        ->assertJsonPath('meta.total', 0);
+
+    $this->actingAs($owner)
+        ->getJson('/api/v1/sales')
+        ->assertOk()
+        ->assertJsonPath('summary.net_sales', 6000)
+        ->assertJsonPath('charts.payment_types.0.type', 'Partial Payment')
+        ->assertJsonPath('charts.payment_types.0.value', 10)
+        ->assertJsonPath('charts.payment_types.1.type', 'Final Payment')
+        ->assertJsonPath('charts.payment_types.1.value', 5990);
+});

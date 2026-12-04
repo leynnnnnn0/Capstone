@@ -21,6 +21,7 @@ export const defaultPaymentMethodOptions = [
 export const defaultPaymentTypeOptions = [
   { value: "all", label: "All types" },
   { value: "down_payment", label: "Down Payment" },
+  { value: "partial_payment", label: "Partial Payment" },
   { value: "final_payment", label: "Final Payment" },
   { value: "full_payment", label: "Full Payment" },
   { value: "additional_charge", label: "Additional Charge" },
@@ -44,6 +45,7 @@ export const paymentMethodStyle: Record<CustomerPaymentMethod, string> = {
 
 export const paymentTypeStyle: Record<CustomerPaymentType, string> = {
   down_payment: "border-transparent bg-amber-500 text-white",
+  partial_payment: "border-transparent bg-orange-500 text-white",
   final_payment: "border-transparent bg-sky-600 text-white",
   full_payment: "border-transparent bg-emerald-600 text-white",
   additional_charge: "border-transparent bg-violet-600 text-white",

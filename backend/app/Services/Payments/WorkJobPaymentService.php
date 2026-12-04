@@ -186,6 +186,7 @@ class WorkJobPaymentService
                 'quotation_id' => $workJob->quotation_id,
                 'payer_id' => $payer?->id,
                 'type' => $type,
+                'category' => Payment::categoryFor($type, $amount, $this->summary($workJob)),
                 'method' => PaymentMethod::PayPal,
                 'status' => PaymentStatus::Pending,
                 'amount' => $amount,
@@ -277,7 +278,7 @@ class WorkJobPaymentService
                 $payment->workJob->remarks()->create([
                     'user_id' => $actor?->id,
                     'action' => 'payment_paid',
-                    'message' => "{$payment->type->label()} paid through PayPal ({$payment->currency} " . number_format((float) $payment->amount, 2) . ').',
+                    'message' => "{$payment->displayTypeLabel()} paid through PayPal ({$payment->currency} " . number_format((float) $payment->amount, 2) . ').',
                 ]);
             }
         });
@@ -288,7 +289,7 @@ class WorkJobPaymentService
             PaymentRecorded::dispatch(
                 $payment->fresh(['payer', 'creator']),
                 $workJob,
-                "{$payment->type->label()} paid through PayPal.",
+                "{$payment->displayTypeLabel()} paid through PayPal.",
                 $actor
             );
         }
@@ -333,6 +334,7 @@ class WorkJobPaymentService
                 'payer_id' => null,
                 'created_by' => $actor->id,
                 'type' => $type,
+                'category' => Payment::categoryFor($type, $amount, $summary),
                 'method' => $method,
                 'status' => PaymentStatus::Paid,
                 'amount' => $amount,
@@ -347,7 +349,7 @@ class WorkJobPaymentService
             $workJob->remarks()->create([
                 'user_id' => $actor->id,
                 'action' => 'payment_paid',
-                'message' => "{$payment->type->label()} recorded as {$payment->method->label()} ({$payment->currency} " . number_format((float) $payment->amount, 2) . ').',
+                'message' => "{$payment->displayTypeLabel()} recorded as {$payment->method->label()} ({$payment->currency} " . number_format((float) $payment->amount, 2) . ').',
             ]);
 
             $this->cancelPendingPayPalPayments(
@@ -363,7 +365,7 @@ class WorkJobPaymentService
         PaymentRecorded::dispatch(
             $payment->fresh(['creator']),
             $workJob,
-            "{$payment->type->label()} recorded as {$payment->method->label()}.",
+            "{$payment->displayTypeLabel()} recorded as {$payment->method->label()}.",
             $actor
         );
 

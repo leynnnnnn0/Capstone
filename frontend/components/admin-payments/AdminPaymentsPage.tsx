@@ -523,7 +523,7 @@ function PaymentRow({ payment, onRefund }: { payment: AdminPayment; onRefund: (p
         </div>
       </TableCell>
       <TableCell>
-        <PaymentBadge className={paymentTypeStyle[payment.type]}>{payment.type_label}</PaymentBadge>
+        <PaymentBadge className={paymentTypeStyle[payment.category ?? payment.type]}>{payment.type_label}</PaymentBadge>
       </TableCell>
       <TableCell>
         <PaymentBadge className={paymentMethodStyle[payment.method]}>{payment.method_label}</PaymentBadge>
@@ -595,7 +595,7 @@ function PaymentCard({ payment, onRefund }: { payment: AdminPayment; onRefund: (
       <div className="mt-3 flex flex-wrap gap-1.5">
         <PaymentBadge className={paymentStatusStyle[payment.status]}>{payment.status_label}</PaymentBadge>
         <PaymentBadge className={paymentMethodStyle[payment.method]}>{payment.method_label}</PaymentBadge>
-        <PaymentBadge className={paymentTypeStyle[payment.type]}>{payment.type_label}</PaymentBadge>
+        <PaymentBadge className={paymentTypeStyle[payment.category ?? payment.type]}>{payment.type_label}</PaymentBadge>
       </div>
 
       <div className="mt-3 grid gap-2 text-xs">

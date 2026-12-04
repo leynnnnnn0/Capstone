@@ -48,7 +48,7 @@ class PayPalClient
                 'purchase_units' => [[
                     'reference_id' => $payment->payment_number,
                     'custom_id' => (string) $payment->id,
-                    'description' => "{$payment->type->label()} for {$payment->workJob->work_job_number}",
+                    'description' => "{$payment->displayTypeLabel()} for {$payment->workJob->work_job_number}",
                     'amount' => [
                         'currency_code' => $payment->currency,
                         'value' => number_format((float) $payment->amount, 2, '.', ''),

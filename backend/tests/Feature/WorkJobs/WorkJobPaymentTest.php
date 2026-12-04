@@ -36,6 +36,38 @@ function payableWorkJob(array $workJobAttributes = [], float $total = 10000): Wo
     ], $workJobAttributes));
 }
 
+it('records the small first PayPal charge as partial and the remaining cash charge as final', function () {
+    config(['paypal.initial_payment' => 10]);
+    $owner = User::factory()->create(['role' => 'owner']);
+    $customer = User::factory()->create(['role' => 'customer']);
+    $workJob = payableWorkJob(total: 6000);
+
+    $payPal = Mockery::mock(PayPalClient::class);
+    $payPal->shouldReceive('configured')->once()->andReturnTrue();
+    $payPal->shouldReceive('currency')->once()->andReturn('PHP');
+    $payPal->shouldReceive('createOrder')->once()->andReturn(['id' => 'ORDER-INITIAL']);
+    $service = new WorkJobPaymentService($payPal);
+
+    $first = $service->createPayPalOrder($workJob, PaymentType::FullPayment, $customer)['payment'];
+    expect((float) $first->amount)->toBe(10.0)
+        ->and($first->type)->toBe(PaymentType::FullPayment)
+        ->and($first->paymentCategory())->toBe('partial_payment')
+        ->and($first->displayTypeLabel())->toBe('Partial Payment');
+
+    $first->update(['status' => PaymentStatus::Paid, 'paid_at' => now()]);
+
+    $service->recordManualPayment($workJob, [
+        'type' => PaymentType::FullPayment->value,
+        'method' => PaymentMethod::Cash->value,
+        'amount' => 5990,
+    ], $owner);
+
+    $last = Payment::query()->latest('id')->firstOrFail();
+    expect($last->paymentCategory())->toBe('final_payment')
+        ->and($last->displayTypeLabel())->toBe('Final Payment')
+        ->and($service->summary($workJob)['remaining_amount'])->toBe(0.0);
+});
+
 it('stores down payment terms when creating a work job', function () {
     $admin = User::factory()->create(['role' => 'owner']);
     $worker = User::factory()->staff()->create();

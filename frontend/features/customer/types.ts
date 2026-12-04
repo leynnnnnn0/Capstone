@@ -10,6 +10,7 @@ export type CustomerWorker = {
 
 export type CustomerPaymentType =
   | "down_payment"
+  | "partial_payment"
   | "final_payment"
   | "full_payment"
   | "additional_charge";
@@ -54,6 +55,7 @@ export type CustomerPayment = {
   work_job_id: number;
   quotation_id: number | null;
   type: CustomerPaymentType;
+  category?: CustomerPaymentType;
   type_label: string;
   method: CustomerPaymentMethod;
   method_label: string;

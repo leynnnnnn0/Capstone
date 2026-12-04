@@ -133,12 +133,18 @@ class SalesReportService
 
     private function paymentTypeBreakdown(Collection $paidPayments): array
     {
-        return collect(PaymentType::cases())
-            ->map(function (PaymentType $type) use ($paidPayments) {
-                $payments = $paidPayments->filter(fn (Payment $payment) => $payment->type === $type);
+        return collect([
+            'down_payment' => 'Down Payment',
+            'partial_payment' => 'Partial Payment',
+            'final_payment' => 'Final Payment',
+            'full_payment' => 'Full Payment',
+            'additional_charge' => 'Additional Charge',
+        ])
+            ->map(function (string $label, string $category) use ($paidPayments) {
+                $payments = $paidPayments->filter(fn (Payment $payment) => $payment->paymentCategory() === $category);
 
                 return [
-                    'type' => $type->label(),
+                    'type' => $label,
                     'value' => round($this->sumNetAmount($payments), 2),
                     'count' => $payments->count(),
                 ];

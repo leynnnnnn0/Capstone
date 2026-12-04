@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Payments;
 
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
-use App\Enums\PaymentType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PaymentResource;
 use App\Models\Payment;
@@ -63,7 +62,10 @@ class PaymentController extends Controller
             )
             ->when(
                 $request->filled('type') && $request->type !== 'all',
-                fn ($query) => $query->where('type', $request->type)
+                fn ($query) => $query->where(function ($query) use ($request) {
+                    $query->where('category', $request->type)
+                        ->orWhere(fn ($query) => $query->whereNull('category')->where('type', $request->type));
+                })
             )
             ->when(
                 $request->filled('date_from'),
@@ -111,10 +113,13 @@ class PaymentController extends Controller
                     'value' => $method->value,
                     'label' => $method->label(),
                 ])->values(),
-                'types' => collect(PaymentType::cases())->map(fn (PaymentType $type) => [
-                    'value' => $type->value,
-                    'label' => $type->label(),
-                ])->values(),
+                'types' => collect([
+                    'down_payment' => 'Down Payment',
+                    'partial_payment' => 'Partial Payment',
+                    'final_payment' => 'Final Payment',
+                    'full_payment' => 'Full Payment',
+                    'additional_charge' => 'Additional Charge',
+                ])->map(fn (string $label, string $value) => compact('value', 'label'))->values(),
             ],
         ]);
     }

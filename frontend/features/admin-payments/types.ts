@@ -31,6 +31,7 @@ export type AdminPayment = {
   work_job_id: number;
   quotation_id: number | null;
   type: CustomerPaymentType;
+  category?: CustomerPaymentType;
   type_label: string;
   method: CustomerPaymentMethod;
   method_label: string;

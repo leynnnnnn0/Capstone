@@ -21,6 +21,7 @@ class Payment extends Model implements AuditableContract
         'payer_id',
         'created_by',
         'type',
+        'category',
         'method',
         'status',
         'amount',
@@ -51,6 +52,7 @@ class Payment extends Model implements AuditableContract
         static::created(function (Payment $payment) {
             $payment->updateQuietly([
                 'payment_number' => sprintf('PAY-%06d-%s', $payment->id, now()->format('Ymd')),
+                'category' => $payment->paymentCategory(),
             ]);
         });
     }
@@ -124,26 +126,46 @@ class Payment extends Model implements AuditableContract
 
     public function displayTypeLabel(): string
     {
-        $label = $this->type?->label() ?? 'Payment';
+        return match ($this->paymentCategory()) {
+            'down_payment' => 'Down Payment',
+            'partial_payment' => 'Partial Payment',
+            'final_payment' => 'Final Payment',
+            'full_payment' => 'Full Payment',
+            'additional_charge' => 'Additional Charge',
+            default => 'Payment',
+        };
+    }
 
-        if ($this->type !== PaymentType::FullPayment) {
-            return $label;
+    public function paymentCategory(): string
+    {
+        return $this->category ?: self::categoryFor(
+            $this->type,
+            (float) $this->amount,
+            data_get($this->metadata, 'summary_at_creation')
+                ?? data_get($this->metadata, 'summary_at_recording', [])
+        );
+    }
+
+    public static function categoryFor(?PaymentType $type, float $amount, array $summary = []): string
+    {
+        if (! in_array($type, [PaymentType::FullPayment, PaymentType::FinalPayment], true)) {
+            return $type?->value ?? 'payment';
         }
 
-        $recordedSummary = data_get($this->metadata, 'summary_at_creation')
-            ?? data_get($this->metadata, 'summary_at_recording', []);
-        $recordedTotal = data_get($recordedSummary, 'payable_total');
+        if (isset($summary['remaining_amount'])) {
+            $amountCents = (int) round($amount * 100);
+            $remainingCents = (int) round((float) $summary['remaining_amount'] * 100);
 
-        if (
-            data_get($recordedSummary, 'down_payment_required')
-            && (float) $this->amount <= (float) data_get($recordedSummary, 'down_payment_amount', 0)
-        ) {
-            return 'Down Payment';
+            if ($amountCents < $remainingCents) {
+                return 'partial_payment';
+            }
+
+            if ($type === PaymentType::FinalPayment || (float) ($summary['paid_amount'] ?? 0) > 0) {
+                return 'final_payment';
+            }
         }
 
-        return $recordedTotal !== null && (float) $this->amount < (float) $recordedTotal
-            ? 'Partial Payment'
-            : $label;
+        return $type?->value ?? 'payment';
     }
 
     public function canRefund(): bool
