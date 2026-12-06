@@ -18,20 +18,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import FormSelect from "@/components/form/FormSelect";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   confirmAppointment,
-  fetchAvailableWorkers,
   rescheduleAppointment,
 } from "@/features/admin-appointments/admin-appointment-api";
 import { formatAdminDate, formatAdminTime } from "@/features/admin-appointments/admin-appointment-utils";
 import { CustomerStatus } from "@/features/customer/status";
 import type { AdminAppointment, AdminWorker, SchedulePayload } from "@/features/admin-appointments/types";
-import { todayIsoDate, zodIssuesToFieldErrors } from "@/lib/schemas/validation";
-import { toClockTime } from "@/features/booking/booking-utils";
-import { ApiError } from "@/lib/api";
+import { todayIsoDate, timeToMinutes, zodIssuesToFieldErrors } from "@/lib/schemas/validation";
+import { api, ApiError } from "@/lib/api";
 
 type ScheduleErrors = Partial<Record<keyof SchedulePayload | "form", string>>;
 
@@ -53,7 +51,10 @@ export default function AdminScheduleForm({
     worker_ids: appointment.workers.map((worker) => worker.id),
     remarks: "",
   });
-  const [availableWorkers, setAvailableWorkers] = useState<AdminWorker[]>(workers);
+  const [availability, setAvailability] = useState<{ key: string; slots: { start_time: string; end_time: string }[]; disabled_dates: string[] } | null>(null);
+  const [calendarMonth, setCalendarMonth] = useState((appointment.appointment_date ?? appointment.preferred_date ?? todayIsoDate()).slice(0, 7));
+  const [refresh, setRefresh] = useState(0);
+  const [availabilityError, setAvailabilityError] = useState("");
   const [errors, setErrors] = useState<ScheduleErrors>({});
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -61,18 +62,22 @@ export default function AdminScheduleForm({
 
   const canReschedule = [
     CustomerStatus.Confirmed,
+    CustomerStatus.Rescheduled,
     CustomerStatus.OnTheWay,
     CustomerStatus.InProgress,
   ].includes(appointment.status);
   const canSetSchedule = [
     CustomerStatus.Pending,
-    CustomerStatus.Rescheduled,
     CustomerStatus.Reopened,
   ].includes(appointment.status);
   const canSchedule = !readOnly && (canSetSchedule || canReschedule);
   const scheduleButtonLabel = canSetSchedule ? "Set Schedule" : "Reschedule";
   const today = todayIsoDate();
-  const startTimeMin = data.appointment_date === today ? toClockTime() : undefined;
+  const duration = Math.max(20, (timeToMinutes(appointment.appointment_time_until ?? "") ?? 600) - (timeToMinutes(appointment.appointment_time_from ?? "") ?? 540));
+  const staffKey = [...data.worker_ids].sort((a, b) => a - b).join(",");
+  const availabilityKey = `${data.appointment_date}|${calendarMonth}|${staffKey}|${duration}|${refresh}`;
+  const slots = availability?.key === availabilityKey ? availability.slots : [];
+  const loadingSlots = Boolean(data.worker_ids.length && data.appointment_date && availability?.key !== availabilityKey && !availabilityError);
   const selectedWorkerNames = useMemo(
     () => data.worker_ids.map((id) => workers.find((worker) => worker.id === id)?.full_name).filter(Boolean).join(", "),
     [data.worker_ids, workers],
@@ -86,27 +91,32 @@ export default function AdminScheduleForm({
       worker_ids: appointment.workers.map((worker) => worker.id),
       remarks: "",
     });
-    setAvailableWorkers(workers);
+    setCalendarMonth((appointment.appointment_date ?? appointment.preferred_date ?? today).slice(0, 7));
+    setRefresh((current) => current + 1);
     setErrors({});
     setScheduleOpen(true);
   }
 
   useEffect(() => {
-    if (!data.appointment_date || !data.appointment_time_from || !data.appointment_time_until) return;
-
-    fetchAvailableWorkers({
-      appointment_id: appointment.id,
-      appointment_date: data.appointment_date,
-      appointment_time_from: data.appointment_time_from,
-      appointment_time_until: data.appointment_time_until,
-      worker_ids: data.worker_ids,
-    })
-      .then((response) => setAvailableWorkers(response.data))
-      .catch(() => undefined);
-  }, [appointment.id, data.appointment_date, data.appointment_time_from, data.appointment_time_until, data.worker_ids]);
+    if (!scheduleOpen || !data.appointment_date || !staffKey) return;
+    let active = true;
+    const query = new URLSearchParams({ date: data.appointment_date, month: calendarMonth, duration_minutes: String(duration) });
+    staffKey.split(",").forEach((id) => query.append("worker_ids[]", id));
+    api<{ slots: { start_time: string; end_time: string }[]; disabled_dates: string[] }>(`/api/v1/appointments/${appointment.id}/available-slots?${query}`, { cache: "no-store" })
+      .then((result) => {
+        if (!active) return;
+        setAvailability({ ...result, key: availabilityKey });
+      })
+      .catch(() => { if (active) setAvailabilityError("Unable to load available times. Please reopen the schedule and try again."); });
+    return () => { active = false; };
+  }, [scheduleOpen, appointment.id, data.appointment_date, calendarMonth, duration, staffKey, availabilityKey]);
 
   function setField<K extends keyof SchedulePayload>(field: K, value: SchedulePayload[K]) {
-    setData((current) => ({ ...current, [field]: value }));
+    setData((current) => ({ ...current, [field]: value,
+      ...(field === "appointment_date" || field === "worker_ids" ? { appointment_time_from: "", appointment_time_until: "" } : {}),
+    }));
+    setAvailabilityError("");
+    if (field === "appointment_date" && value) setCalendarMonth(String(value).slice(0, 7));
     setErrors((current) => ({ ...current, [field]: undefined, form: undefined }));
   }
 
@@ -118,6 +128,10 @@ export default function AdminScheduleForm({
       return false;
     }
 
+    if (!slots.some((slot) => slot.start_time === data.appointment_time_from && slot.end_time === data.appointment_time_until)) {
+      setErrors({ appointment_time_from: "Please select an available time for the assigned staff." });
+      return false;
+    }
     setErrors({});
     return true;
   }
@@ -209,36 +223,45 @@ export default function AdminScheduleForm({
               <DateField
                 id="appointment_date"
                 min={today}
+                disabledDates={availability?.key === availabilityKey ? availability.disabled_dates : []}
+                datesLoading={loadingSlots}
+                onMonthChange={(month) => setCalendarMonth(`${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`)}
                 value={data.appointment_date}
                 onChange={(value) => setField("appointment_date", value)}
               />
               {errors.appointment_date && <p className="text-xs text-red-500">{errors.appointment_date}</p>}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="appointment_time_from">From</Label>
-                <Input id="appointment_time_from" type="time" min={startTimeMin} value={data.appointment_time_from} onChange={(event) => setField("appointment_time_from", event.target.value)} />
-                {errors.appointment_time_from && <p className="text-xs text-red-500">{errors.appointment_time_from}</p>}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="appointment_time_until">Until</Label>
-                <Input id="appointment_time_until" type="time" value={data.appointment_time_until} onChange={(event) => setField("appointment_time_until", event.target.value)} />
-                {errors.appointment_time_until && <p className="text-xs text-red-500">{errors.appointment_time_until}</p>}
-              </div>
-            </div>
-
             <WorkerMultiSelect
-              workers={availableWorkers}
+              workers={workers}
               value={data.worker_ids}
               onChange={(value) => setField("worker_ids", value)}
               label="Assign Staff"
               error={errors.worker_ids}
             />
+            <FormSelect
+              id="appointment_time_from"
+              label="Available Time"
+              value={slots.some((slot) => slot.start_time === data.appointment_time_from) ? data.appointment_time_from : ""}
+              options={slots.map((slot) => ({ value: slot.start_time, label: `${formatTime(slot.start_time)} - ${formatTime(slot.end_time)}` }))}
+              placeholder={loadingSlots ? "Loading available times…" : "Select an available time"}
+              onOpenChange={(open) => { if (open) { setAvailabilityError(""); setRefresh((current) => current + 1); } }}
+              onValueChange={(value) => {
+                const slot = slots.find((item) => item.start_time === value);
+                if (slot) setData((current) => ({ ...current, appointment_time_from: slot.start_time, appointment_time_until: slot.end_time }));
+                setErrors((current) => ({ ...current, appointment_time_from: undefined, appointment_time_until: undefined }));
+              }}
+              error={errors.appointment_time_from ?? errors.appointment_time_until}
+            />
+            <p className="text-xs text-muted-foreground">
+              {!data.worker_ids.length ? "Choose staff to see their available times."
+                : loadingSlots ? "Checking the selected staff’s schedules…"
+                : availabilityError || (!slots.length ? "No available times for these staff on this date. Choose another date or change the staff." : "")}
+            </p>
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setScheduleOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={saving}>
+              <Button type="submit" disabled={saving || loadingSlots || !slots.some((slot) => slot.start_time === data.appointment_time_from && slot.end_time === data.appointment_time_until)}>
                 {saving ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
                 Review Slot
               </Button>

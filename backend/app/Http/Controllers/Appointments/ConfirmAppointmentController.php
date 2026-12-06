@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Appointments;
 
 use App\Exceptions\InvalidStatusTransitionException;
+use App\Exceptions\SlotFullException;
 use App\Http\Controllers\Concerns\AuthorizesAssignedWork;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ConfirmAppointmentRequest;
@@ -44,7 +45,7 @@ class ConfirmAppointmentController extends Controller
                 'data' => new AppointmentResource($appointment),
             ], 200);
 
-        } catch (InvalidStatusTransitionException $e) {
+        } catch (InvalidStatusTransitionException|SlotFullException $e) {
             return response()->json([
                 'message' => $e->getMessage(),
             ], 422);

@@ -197,3 +197,12 @@ it('cannot mark pending appointment as no show', function () use ($appointmentPa
         ])
         ->assertStatus(422);
 });
+
+
+it('moves a rescheduled appointment directly to on the way', function () {
+    $appointment = Appointment::factory()->create(['status' => AppointmentStatus::Rescheduled]);
+    $appointment->workers()->sync($this->workers->modelKeys());
+    $this->actingAs($this->admin)->patchJson("/api/v1/appointments/{$appointment->id}/on-the-way")
+        ->assertOk()->assertJsonPath('data.status', 'on_the_way');
+    expect($appointment->refresh()->status)->toBe(AppointmentStatus::OnTheWay);
+});

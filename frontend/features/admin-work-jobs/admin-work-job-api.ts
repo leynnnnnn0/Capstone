@@ -170,3 +170,13 @@ export function cancelWorkJobCharge(id: number, chargeId: number, payload: { rem
 export function fetchWorkJobWorkers() {
   return api<{ data: AdminWorker[] }>("/api/v1/workers");
 }
+
+
+export function rescheduleWorkJob(id: number, payload: {
+  scheduled_date: string; scheduled_time_from: string; scheduled_time_until: string;
+  worker_ids: number[]; reason: string;
+}) {
+  return api<ResourceResponse<AdminWorkJob>>(`/api/v1/work-jobs/${id}/reschedule`, {
+    method: "PATCH", body: JSON.stringify(payload),
+  });
+}

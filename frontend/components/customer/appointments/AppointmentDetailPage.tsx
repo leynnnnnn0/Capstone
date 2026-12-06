@@ -19,8 +19,7 @@ import CustomerQuoteSummary from "@/components/customer/shared/CustomerQuoteSumm
 import CustomerStatusBadge from "@/components/customer/shared/CustomerStatusBadge";
 import { CustomerStatus, statusIn } from "@/features/customer/status";
 import { Button } from "@/components/ui/button";
-import { DateField } from "@/components/ui/date-field";
-import { Input } from "@/components/ui/input";
+import BookingScheduleFields from "@/components/booking/BookingScheduleFields";
 import { Label } from "@/components/ui/label";
 import { DetailPageSkeleton } from "@/components/ui/page-skeletons";
 import {
@@ -151,8 +150,8 @@ export default function AppointmentDetailPage({ appointmentId }: { appointmentId
 
     setRescheduleForm({
       appointment_date: nextAppointment.appointment_date ?? nextAppointment.preferred_date,
-      appointment_time_from: nextAppointment.appointment_time_from ?? "09:00",
-      appointment_time_until: nextAppointment.appointment_time_until ?? "11:00",
+      appointment_time_from: "",
+      appointment_time_until: "",
       reason: "",
     });
     setRescheduleError("");
@@ -219,7 +218,7 @@ export default function AppointmentDetailPage({ appointmentId }: { appointmentId
 
   const quoteItems = appointment.quotation?.items ?? [];
   const canApproveQuotation =
-    !appointment.work_job &&
+    !statusIn(appointment.work_job?.status, [CustomerStatus.Cancelled, CustomerStatus.NoShow, CustomerStatus.Completed]) &&
     appointment.status === CustomerStatus.Completed &&
     (!appointment.quotation?.expires_at || appointment.quotation.expires_at >= todayIsoDate()) &&
     quoteItems.some((item) => item.status === "for_acceptance") &&
@@ -245,10 +244,8 @@ export default function AppointmentDetailPage({ appointmentId }: { appointmentId
     quoteItems.length > 0 &&
     quoteItems.every((item) => item.status === "approved") &&
     !statusIn(appointment.status, [CustomerStatus.Cancelled, CustomerStatus.NoShow]) &&
-    (appointment.status !== CustomerStatus.Completed || !appointment.work_job) &&
     !statusIn(appointment.work_job?.status, [CustomerStatus.Cancelled, CustomerStatus.NoShow, CustomerStatus.Completed]);
-  const quotationNeedsAction =
-    canApproveQuotation || (quotationCanBeSigned && appointment.quotation?.signature_status !== "signed");
+  const quotationNeedsAction = canApproveQuotation;
   const quotationCanBeDownloaded =
     !statusIn(appointment.status, [CustomerStatus.Cancelled, CustomerStatus.NoShow]) &&
     !statusIn(appointment.work_job?.status, [CustomerStatus.Cancelled, CustomerStatus.NoShow]);
@@ -270,12 +267,7 @@ export default function AppointmentDetailPage({ appointmentId }: { appointmentId
             <CustomerStatusBadge status={appointment.status} />
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{appointment.full_name}</p>
-          {appointment.customer_change_cutoff_passed &&
-            statusIn(appointment.status, [CustomerStatus.Pending, CustomerStatus.Confirmed, CustomerStatus.Rescheduled]) && (
-              <p className="mt-2 text-sm text-muted-foreground">
-                The deadline to cancel or reschedule was the day before your appointment, Philippine time.
-              </p>
-            )}
+
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <CustomerContactLocationSheet
@@ -341,33 +333,25 @@ export default function AppointmentDetailPage({ appointmentId }: { appointmentId
                     </DialogDescription>
                   </DialogHeader>
                   <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="space-y-1.5 sm:col-span-3">
-                      <Label htmlFor="reschedule-date">New date</Label>
-                      <DateField
-                        id="reschedule-date"
-                        min={todayIsoDate()}
-                        value={rescheduleForm.appointment_date}
-                        onChange={(value) => updateRescheduleField("appointment_date", value)}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="reschedule-from">Time from</Label>
-                      <Input
-                        id="reschedule-from"
-                        type="time"
-                        value={rescheduleForm.appointment_time_from}
-                        onChange={(event) => updateRescheduleField("appointment_time_from", event.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="reschedule-until">Time until</Label>
-                      <Input
-                        id="reschedule-until"
-                        type="time"
-                        value={rescheduleForm.appointment_time_until}
-                        onChange={(event) => updateRescheduleField("appointment_time_until", event.target.value)}
-                      />
-                    </div>
+                    <BookingScheduleFields
+                      className="grid gap-4 sm:col-span-3 sm:grid-cols-2"
+                      preferredDate={rescheduleForm.appointment_date}
+                      preferredTime={rescheduleForm.appointment_time_from < "12:00" ? "morning" : "afternoon"}
+                      excludeAppointmentId={appointment.id}
+                      initialDurationMinutes={Math.max(20, (timeToMinutes(appointment.appointment_time_until ?? "") ?? 600) - (timeToMinutes(appointment.appointment_time_from ?? "") ?? 540))}
+                      onPreferredDateChange={(date) => updateRescheduleField("appointment_date", date)}
+                      onPreferredTimeChange={() => setRescheduleError("")}
+                      onExactScheduleChange={(date, start, duration) => {
+                        const endMinutes = (timeToMinutes(start) ?? 0) + duration;
+                        setRescheduleForm((current) => ({
+                          ...current,
+                          appointment_date: date,
+                          appointment_time_from: start,
+                          appointment_time_until: start ? `${String(Math.floor(endMinutes / 60)).padStart(2, "0")}:${String(endMinutes % 60).padStart(2, "0")}` : "",
+                        }));
+                        setRescheduleError("");
+                      }}
+                    />
                     <div className="space-y-1.5 sm:col-span-3">
                       <Label htmlFor="reschedule-reason">Reason</Label>
                       <Textarea

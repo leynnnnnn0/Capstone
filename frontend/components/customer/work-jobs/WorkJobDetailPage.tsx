@@ -21,12 +21,15 @@ import { Button } from "@/components/ui/button";
 import { DetailPageSkeleton } from "@/components/ui/page-skeletons";
 import WorkJobProgress from "@/components/work-jobs/WorkJobProgress";
 import WorkJobWarrantyCard from "@/components/work-jobs/WorkJobWarrantyCard";
-import { getCustomerWorkJob } from "@/features/customer/customer-api";
+import { approveCustomerWorkJobQuotation, getCustomerWorkJob } from "@/features/customer/customer-api";
 import { formatCustomerDate, formatCustomerSchedule } from "@/features/customer/customer-utils";
 import { CustomerStatus, statusIn } from "@/features/customer/status";
 import type { CustomerWorkJob } from "@/features/customer/types";
 import { affectsWorkJob } from "@/features/notifications/record-changes";
 import { useRealtimeRefresh } from "@/hooks/use-realtime";
+import { ApiError } from "@/lib/api";
+import { toast } from "sonner";
+import { todayIsoDate } from "@/lib/schemas/validation";
 import { cn } from "@/lib/utils";
 
 const workJobTabs = [
@@ -40,6 +43,7 @@ const workJobTabs = [
 
 export default function WorkJobDetailPage({ workJobId }: { workJobId: string }) {
   const router = useRouter();
+  const [approving, setApproving] = useState(false);
   const [workJob, setWorkJob] = useState<CustomerWorkJob | null>(null);
 
   const reload = useCallback(() => {
@@ -61,12 +65,45 @@ export default function WorkJobDetailPage({ workJobId }: { workJobId: string }) 
   }
 
   const quotation = workJob.quotation ?? workJob.appointment?.quotation;
+  const quoteItems = quotation?.items ?? [];
+  const canApproveQuotation =
+    !statusIn(workJob.status, [CustomerStatus.Cancelled, CustomerStatus.NoShow, CustomerStatus.Completed]) &&
+    (!workJob.appointment || workJob.appointment.status === CustomerStatus.Completed) &&
+    (!quotation?.expires_at || quotation.expires_at >= todayIsoDate()) &&
+    quoteItems.some((item) => item.status === "for_acceptance") &&
+    quoteItems.every((item) => item.status === "for_acceptance" || item.status === "approved");
+
+  async function approveQuotation() {
+    if (!workJob || !canApproveQuotation || approving) return;
+    setApproving(true);
+    try {
+      const response = await approveCustomerWorkJobQuotation(workJob.id, quoteItems.map((item) => item.id));
+      setWorkJob(response.data);
+      toast.success("Quotation approved. You can now sign it.");
+    } catch (error) {
+      toast.error(error instanceof ApiError ? error.message : "Could not approve the quotation. Try again.");
+      if (error instanceof ApiError && error.status === 409) reload();
+    } finally {
+      setApproving(false);
+    }
+  }
+
   const quotationCanBeSigned =
     !statusIn(workJob.status, [CustomerStatus.Cancelled, CustomerStatus.NoShow, CustomerStatus.Completed]) &&
-    !statusIn(workJob.appointment?.status, [CustomerStatus.Cancelled, CustomerStatus.NoShow, CustomerStatus.Completed]);
+    !statusIn(workJob.appointment?.status, [CustomerStatus.Cancelled, CustomerStatus.NoShow]);
   const quotationCanBeDownloaded =
     !statusIn(workJob.status, [CustomerStatus.Cancelled, CustomerStatus.NoShow]) &&
     !statusIn(workJob.appointment?.status, [CustomerStatus.Cancelled, CustomerStatus.NoShow]);
+  const paymentNeedsAction =
+    !statusIn(workJob.status, [CustomerStatus.Cancelled, CustomerStatus.NoShow]) &&
+    workJob.payment_summary.can_accept_payment &&
+    workJob.payment_summary.next_due_amount > 0 &&
+    ((workJob.payment_summary.down_payment_required && workJob.payment_summary.down_payment_remaining_amount > 0)
+      || workJob.status === CustomerStatus.Completed) &&
+    (workJob.payment_summary.remaining_after_pending_amount ?? workJob.payment_summary.remaining_amount) > 0;
+  const aftercareNeedsAction = workJob.payment_summary.is_fully_paid && !workJob.rating
+    && !statusIn(workJob.status, [CustomerStatus.Cancelled, CustomerStatus.NoShow]);
+  const attentionTab = canApproveQuotation ? "quotation" : paymentNeedsAction ? "payments" : aftercareNeedsAction ? "aftercare" : undefined;
   const hasBackJobs = Boolean(workJob.parent_work_job || workJob.back_jobs?.length);
   const newestRemarks = [...workJob.remarks].sort(
     (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id,
@@ -105,7 +142,7 @@ export default function WorkJobDetailPage({ workJobId }: { workJobId: string }) 
       <WorkJobProgress workJob={workJob} remarks={newestRemarks} />
 
       <Tabs.Root defaultValue="overview" key={workJob.id} className="mt-5 min-w-0">
-        <CustomerRecordTabs label="Work job details" tabs={workJobTabs} />
+        <CustomerRecordTabs label="Work job details" tabs={workJobTabs.filter((tab) => tab.value !== "fabrication" || workJob.fabrication.status !== "not_required")} attentionTab={attentionTab} attentionColor={attentionTab === "aftercare" ? "yellow" : "red"} />
 
         <Tabs.Content value="overview" className={customerRecordTabPanelClass}>
           <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]">
@@ -120,9 +157,11 @@ export default function WorkJobDetailPage({ workJobId }: { workJobId: string }) 
           </div>
         </Tabs.Content>
 
-        <Tabs.Content value="fabrication" className={customerRecordTabPanelClass}>
-          <CustomerFabricationProgressCard workJob={workJob} />
-        </Tabs.Content>
+        {workJob.fabrication.status !== "not_required" && (
+          <Tabs.Content value="fabrication" className={customerRecordTabPanelClass}>
+            <CustomerFabricationProgressCard workJob={workJob} />
+          </Tabs.Content>
+        )}
 
         <Tabs.Content value="quotation" className={customerRecordTabPanelClass}>
           <CustomerQuoteSummary
@@ -131,6 +170,8 @@ export default function WorkJobDetailPage({ workJobId }: { workJobId: string }) 
             canSign={quotationCanBeSigned}
             canDownload={quotationCanBeDownloaded}
             onSigned={reload}
+            onApprove={canApproveQuotation ? approveQuotation : undefined}
+            approving={approving}
           />
         </Tabs.Content>
 

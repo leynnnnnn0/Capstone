@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import AppointmentForm from "@/components/customer/appointments/AppointmentForm";
 import CustomerPageHeader from "@/components/customer/shared/CustomerPageHeader";
@@ -30,9 +32,12 @@ export default function AppointmentEditPage({ appointmentId }: { appointmentId: 
             : "This appointment is no longer pending, so changes must be coordinated with the SOG team."
         }
         action={
-          <Link href={`/account/appointments/${appointment.id}`} className="inline-flex rounded-full border border-white/25 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10">
-            Back to appointment
-          </Link>
+          <Button asChild variant="outline">
+            <Link href={`/account/appointments/${appointment.id}`}>
+              <ArrowLeft className="size-4" />
+              Back to appointment
+            </Link>
+          </Button>
         }
       />
 

@@ -29,11 +29,11 @@ class RescheduleCustomerAppointmentRequest extends FormRequest
             $date = $this->input('appointment_date');
             $timeFrom = $this->input('appointment_time_from');
 
-            if (!$date || !$timeFrom) {
+            if (! $date || ! $timeFrom || $validator->errors()->hasAny(['appointment_date', 'appointment_time_from', 'appointment_time_until'])) {
                 return;
             }
 
-            if (Carbon::parse("{$date} {$timeFrom}")->lte(now())) {
+            if (Carbon::parse("{$date} {$timeFrom}", 'Asia/Manila')->lte(now('Asia/Manila'))) {
                 $validator->errors()->add(
                     'appointment_time_from',
                     'The appointment time must be later than the current time.'

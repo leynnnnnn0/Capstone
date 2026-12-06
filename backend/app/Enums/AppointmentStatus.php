@@ -34,7 +34,7 @@ enum AppointmentStatus: string
         return match ($this) {
             self::Pending     => in_array($next, [self::Confirmed, self::Cancelled]),
             self::Confirmed   => in_array($next, [self::Rescheduled, self::OnTheWay, self::Cancelled, self::NoShow]),
-            self::Rescheduled => in_array($next, [self::Confirmed, self::Cancelled, self::NoShow]),
+            self::Rescheduled => in_array($next, [self::Confirmed, self::Rescheduled, self::OnTheWay, self::Cancelled, self::NoShow]),
             self::OnTheWay    => in_array($next, [self::InProgress, self::Cancelled, self::NoShow]),
             self::InProgress  => in_array($next, [self::Completed]),
             self::Cancelled   => in_array($next, [self::Reopened]),

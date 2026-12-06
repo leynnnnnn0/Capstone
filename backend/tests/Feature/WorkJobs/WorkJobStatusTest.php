@@ -174,3 +174,25 @@ it('cannot cancel a completed work job', function () {
         ->patchJson("/api/v1/work-jobs/{$workJob->id}/cancel")
         ->assertStatus(422);
 });
+
+
+it('reschedules work jobs and can proceed without reconfirmation', function (bool $backJob) {
+    $worker = User::factory()->create(['role' => 'staff']);
+    $job = WorkJob::factory()->create([
+        'status' => WorkJobStatus::Confirmed,
+        'fabrication_status' => FabricationStatus::NotRequired,
+        'parent_work_job_id' => $backJob ? WorkJob::factory()->completed()->create()->id : null,
+    ]);
+    $job->workers()->sync([$worker->id]);
+    $payload = [
+        'scheduled_date' => now()->addDays(5)->toDateString(),
+        'scheduled_time_from' => '10:00', 'scheduled_time_until' => '11:00',
+        'worker_ids' => [$worker->id], 'reason' => 'Customer requested a different visit date.',
+    ];
+    $url = "/api/v1/work-jobs/{$job->id}/reschedule";
+    $this->actingAs($worker)->patchJson($url, $payload)->assertForbidden();
+    $this->actingAs($this->admin)->patchJson($url, $payload)->assertOk()
+        ->assertJsonPath('data.status', 'rescheduled')->assertJsonPath('data.scheduled_date', $payload['scheduled_date']);
+    $this->patchJson($url, [...$payload, 'scheduled_date' => now()->addDays(6)->toDateString()])->assertOk();
+    $this->patchJson("/api/v1/work-jobs/{$job->id}/on-the-way")->assertOk()->assertJsonPath('data.status', 'on_the_way');
+})->with([false, true]);

@@ -87,3 +87,17 @@ it('requires a reason to cancel', function () use ($appointmentPayload) {
         ->assertJsonValidationErrors(['reason']);
 });
 
+
+
+it('forbids an assigned worker from cancelling a pending appointment', function () {
+    $worker = User::factory()->create(['role' => 'staff']);
+    $appointment = Appointment::factory()->create(['status' => AppointmentStatus::Pending]);
+    $appointment->workers()->sync([$worker->id]);
+
+    $this->actingAs($worker)->patchJson("/api/v1/appointments/{$appointment->id}/cancel", [
+        'reason' => 'Attempted cancellation.',
+    ])->assertForbidden();
+
+    expect($appointment->refresh()->status)->toBe(AppointmentStatus::Pending)
+        ->and($appointment->remarks()->count())->toBe(0);
+});

@@ -144,7 +144,7 @@ it('shows fabrication progress to the owning customer', function () {
 
 it('allows assigned workers to manage fabrication progress', function () {
     $worker = User::factory()->staff()->create();
-    $workJob = WorkJob::factory()->create();
+    $workJob = WorkJob::factory()->create(['fabrication_status' => FabricationStatus::Pending]);
     $workJob->workers()->attach($worker);
 
     $this->actingAs($worker)
@@ -155,3 +155,17 @@ it('allows assigned workers to manage fabrication progress', function () {
         ->assertOk()
         ->assertJsonPath('data.fabrication.status', FabricationStatus::InProgress->value);
 });
+
+
+it('blocks fabrication progress changes when fabrication is not required', function (string $role) {
+    $user = User::factory()->create(['role' => $role]);
+    $job = WorkJob::factory()->create(['fabrication_status' => FabricationStatus::NotRequired]);
+    if ($role === 'staff') $job->workers()->sync([$user->id]);
+    $this->actingAs($user)->patchJson("/api/v1/work-jobs/{$job->id}/fabrication", [
+        'status' => FabricationStatus::InProgress->value,
+        'expected_completion_date' => now()->addDays(3)->toDateString(),
+        'notes' => 'Attempted fabrication progress update.',
+    ])->assertUnprocessable()->assertJsonValidationErrors('status');
+    expect($job->refresh()->fabrication_status)->toBe(FabricationStatus::NotRequired)
+        ->and($job->remarks()->count())->toBe(0);
+})->with(['owner', 'staff']);

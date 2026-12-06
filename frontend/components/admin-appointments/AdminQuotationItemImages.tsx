@@ -114,7 +114,7 @@ function UploadPanel({
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const label = type === "before" ? "Before" : "After";
-  const panelClass = type === "before" ? "border-amber-200 bg-amber-50" : "border-emerald-200 bg-emerald-50";
+  const panelClass = "border-slate-200 bg-slate-50";
 
   async function addFiles(files: FileList | File[]) {
     setError(null);

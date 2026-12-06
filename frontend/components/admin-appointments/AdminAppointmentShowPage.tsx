@@ -61,7 +61,7 @@ export default function AdminAppointmentShowPage({ appointmentId }: { appointmen
       />
       <AdminDetailTabs
         label="Appointment details"
-        attentionTab={isPending ? "schedule" : undefined}
+        attentionTab={!isWorker && [CustomerStatus.Pending, CustomerStatus.Reopened].includes(appointment.status) ? "schedule" : undefined}
         tabs={[
           {
             value: "overview",
@@ -96,7 +96,7 @@ export default function AdminAppointmentShowPage({ appointmentId }: { appointmen
           ...(!isPending ? [{
             value: "status",
             label: "Status",
-            indicatorDescription: customerTerminalStatuses.includes(appointment.status) ? undefined : "Appointment still open",
+            indicatorDescription: customerTerminalStatuses.includes(appointment.status) || [CustomerStatus.Reopened].includes(appointment.status) ? undefined : "Appointment still open",
             content: <AdminStatusActions appointment={appointment} onUpdated={setAppointment} />,
           }] : []),
           {

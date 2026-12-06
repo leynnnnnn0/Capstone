@@ -91,6 +91,7 @@ it('allows customer edits only while appointment is pending', function () {
 
 it('lets customers reschedule confirmed appointments before work job creation', function () {
     Mail::fake();
+    User::factory(2)->create(['role' => 'staff']);
 
     $customer = User::factory()->create([
         'role' => 'customer',
@@ -132,6 +133,7 @@ it('enforces the Manila calendar date cutoff for customer appointment changes', 
 ) {
     Mail::fake();
     $this->travelTo(Carbon::parse($utcTime, 'UTC'));
+    User::factory(2)->create(['role' => 'staff']);
 
     $customer = User::factory()->create(['role' => 'customer']);
     $appointment = Appointment::factory()->create([
@@ -293,3 +295,100 @@ it('lets only the appointment owner approve the reviewed quotation', function ()
 
     $this->postJson($endpoint, $payload)->assertOk();
 });
+
+it('lets customers cancel pending appointments even on or after the requested date', function (string $date) {
+    Mail::fake();
+    $this->travelTo(Carbon::parse('2026-12-05 11:30:00', 'Asia/Manila'));
+    $customer = User::factory()->create(['role' => 'customer']);
+    $appointment = Appointment::factory()->create([
+        'user_id' => $customer->id,
+        'status' => AppointmentStatus::Pending,
+        'appointment_date' => $date,
+        'appointment_time_from' => '13:00',
+        'appointment_time_until' => '14:00',
+    ]);
+    $url = "/api/v1/customer/appointments/{$appointment->id}";
+
+    $this->actingAs($customer)->getJson($url)
+        ->assertOk()
+        ->assertJsonPath('data.can_cancel', true)
+        ->assertJsonPath('data.customer_change_cutoff_passed', false);
+
+    $this->patchJson("{$url}/cancel", ['reason' => 'The visit is no longer needed.'])
+        ->assertOk()
+        ->assertJsonPath('data.status', 'cancelled');
+
+    expect($appointment->fresh()->status)->toBe(AppointmentStatus::Cancelled);
+})->with(['2026-12-05', '2026-12-04']);
+
+it('rejects rescheduling into a slot occupied by pending appointments', function () {
+    Mail::fake();
+    $this->travelTo(Carbon::parse('2026-12-05 10:00:00', 'Asia/Manila'));
+    $customer = User::factory()->create(['role' => 'customer']);
+    $workers = User::factory(2)->create(['role' => 'staff']);
+    $appointment = Appointment::factory()->create([
+        'user_id' => $customer->id,
+        'status' => AppointmentStatus::Confirmed,
+        'appointment_date' => '2026-12-06',
+        'appointment_time_from' => '09:00',
+        'appointment_time_until' => '10:00',
+    ]);
+    $appointment->workers()->sync($workers->modelKeys());
+    $occupied = Appointment::factory()->create([
+        'status' => AppointmentStatus::Pending,
+        'preferred_date' => '2026-12-07',
+        'preferred_time' => 'afternoon',
+        'appointment_date' => '2026-12-07',
+        'appointment_time_from' => '13:00',
+        'appointment_time_until' => '14:00',
+    ]);
+    $occupied->workers()->sync($workers->modelKeys());
+
+    $this->actingAs($customer)->patchJson("/api/v1/customer/appointments/{$appointment->id}/reschedule", [
+        'appointment_date' => '2026-12-07',
+        'appointment_time_from' => '13:00',
+        'appointment_time_until' => '14:00',
+        'reason' => 'Change of plans.',
+    ])->assertUnprocessable();
+
+    expect($appointment->refresh()->appointment_date)->toBe('2026-12-06')
+        ->and($appointment->status)->toBe(AppointmentStatus::Confirmed)
+        ->and($appointment->workers()->count())->toBe(2)
+        ->and($appointment->remarks()->count())->toBe(0);
+});
+
+it('allows quotation approval after a work job is created from either customer page', function (string $page) {
+    \Illuminate\Support\Facades\Event::fake();
+    $customer = User::factory()->create(['role' => 'customer']);
+    $other = User::factory()->create(['role' => 'customer']);
+    $appointment = Appointment::factory()->create(['user_id' => $customer->id, 'status' => AppointmentStatus::Completed]);
+    $quotation = Quotation::factory()->noDiscount()->create(['appointment_id' => $appointment->id]);
+    $item = QuotationItem::factory()->create(['quotation_id' => $quotation->id, 'status' => 'for_acceptance', 'total_amount' => 7920]);
+    $job = \App\Models\WorkJob::factory()->create([
+        'user_id' => $customer->id, 'appointment_id' => $appointment->id, 'quotation_id' => $quotation->id,
+        'status' => 'confirmed', 'is_down_payment_required' => true, 'down_payment_percentage' => 50,
+    ]);
+    $recordId = $page === 'appointments' ? $appointment->id : $job->id;
+    $url = "/api/v1/customer/{$page}/{$recordId}/quotation/approve";
+    $payload = ['item_ids' => [$item->id]];
+    $this->actingAs($other)->postJson($url, $payload)->assertNotFound();
+    $this->actingAs($customer)->postJson($url, ['item_ids' => [$item->id + 1]])->assertConflict();
+    $this->postJson($url, $payload)->assertOk()->assertJsonPath('data.quotation.items.0.status', 'approved');
+    $this->getJson("/api/v1/customer/work-jobs/{$job->id}")
+        ->assertOk()->assertJsonPath('data.payment_summary.down_payment_amount', 3960)
+        ->assertJsonPath('data.payment_summary.can_pay_down_payment', true);
+    $this->postJson($url, $payload)->assertOk();
+})->with(['appointments', 'work-jobs']);
+
+it('blocks quotation approval for closed work jobs', function (string $page, string $status) {
+    $customer = User::factory()->create(['role' => 'customer']);
+    $appointment = Appointment::factory()->create(['user_id' => $customer->id, 'status' => AppointmentStatus::Completed]);
+    $quotation = Quotation::factory()->create(['appointment_id' => $appointment->id]);
+    $item = QuotationItem::factory()->create(['quotation_id' => $quotation->id]);
+    $job = \App\Models\WorkJob::factory()->create([
+        'user_id' => $customer->id, 'appointment_id' => $appointment->id, 'quotation_id' => $quotation->id, 'status' => $status,
+    ]);
+    $recordId = $page === 'appointments' ? $appointment->id : $job->id;
+    $this->actingAs($customer)->postJson("/api/v1/customer/{$page}/{$recordId}/quotation/approve", ['item_ids' => [$item->id]])->assertUnprocessable();
+    expect($item->refresh()->status)->toBe('for_acceptance');
+})->with(['appointments', 'work-jobs'])->with(['cancelled', 'no_show', 'completed']);

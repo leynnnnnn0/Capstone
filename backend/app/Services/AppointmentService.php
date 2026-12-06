@@ -35,7 +35,7 @@ class AppointmentService
     public function create(array $validated, ?User $actor = null): Appointment
     {
         $appointment = DB::transaction(function () use ($validated, $actor) {
-            app(AppointmentAvailability::class)->lockAndEnsure($validated['preferred_date'], $validated['preferred_time']);
+            app(AppointmentAvailability::class)->lock($validated['appointment_date'] ?? $validated['preferred_date']);
             $status = AppointmentStatus::tryFrom($validated['status'] ?? AppointmentStatus::Pending->value) ?? AppointmentStatus::Pending;
             if (
                 $status === AppointmentStatus::Pending
@@ -59,7 +59,12 @@ class AppointmentService
                 'consent_given_at' => $validated['consent'] ? now() : null,
             ]);
 
-            if (! empty($validated['appointment_date']) && ! empty($validated['appointment_time_from']) && ! empty($validated['appointment_time_until'])) {
+            if (
+                ! ($status === AppointmentStatus::Confirmed && ! empty($validated['worker_ids']))
+                && ! empty($validated['appointment_date'])
+                && ! empty($validated['appointment_time_from'])
+                && ! empty($validated['appointment_time_until'])
+            ) {
                 DB::table('appointment_slot_locks')->insertOrIgnore([
                     'slot_date' => $validated['appointment_date'],
                     'slot_time' => $validated['appointment_time_from'],
@@ -77,11 +82,11 @@ class AppointmentService
                     $appointment->id,
                 );
 
-                if ($workers->isEmpty()) {
+                if ($workers->count() < WorkerService::APPOINTMENT_WORKER_COUNT) {
                     throw new SlotFullException('That appointment time is no longer available. Please choose another slot.');
                 }
 
-                $appointment->workers()->sync([$workers->first()->id]);
+                $appointment->workers()->sync($workers->take(WorkerService::APPOINTMENT_WORKER_COUNT)->modelKeys());
             }
 
             if ($status === AppointmentStatus::Confirmed && ! empty($validated['worker_ids'])) {
@@ -142,11 +147,11 @@ class AppointmentService
                     $appointment->id,
                 );
 
-                if ($workers->isEmpty()) {
+                if ($workers->count() < WorkerService::APPOINTMENT_WORKER_COUNT) {
                     throw new SlotFullException('That appointment time is no longer available. Please choose another slot.');
                 }
 
-                $appointment->workers()->sync([$workers->first()->id]);
+                $appointment->workers()->sync($workers->take(WorkerService::APPOINTMENT_WORKER_COUNT)->modelKeys());
             }
 
             if (! empty($validated['items'])) {
@@ -204,6 +209,7 @@ class AppointmentService
         $this->ensureCanTransition($appointment, AppointmentStatus::Confirmed);
 
         DB::transaction(function () use ($appointment, $data, $actor) {
+            $this->ensureStaffSlotAvailable($appointment, $data);
 
             $appointment->update([
                 'status' => AppointmentStatus::Confirmed,
@@ -287,6 +293,23 @@ class AppointmentService
             $appointment = $this->checkCustomerChangeCutoff($appointment, $actor);
             $this->ensureCanTransition($appointment, AppointmentStatus::Rescheduled);
 
+            if (! $actor->isCustomer()) {
+                $this->ensureStaffSlotAvailable($appointment, $data);
+            }
+            if ($actor->isCustomer()) {
+                app(AppointmentAvailability::class)->lock($data['appointment_date']);
+                $from = CarbonImmutable::parse("{$data['appointment_date']} {$data['appointment_time_from']}", 'Asia/Manila');
+                $until = CarbonImmutable::parse("{$data['appointment_date']} {$data['appointment_time_until']}", 'Asia/Manila');
+                $duration = (int) $from->diffInMinutes($until);
+                $slots = $this->workerService->availableSlots($data['appointment_date'], $duration, $appointment->id);
+                $slot = collect($slots)->first(fn ($slot) => $slot['start_time'] === $data['appointment_time_from'] && $slot['end_time'] === $data['appointment_time_until']);
+                if (! $slot) {
+                    throw new SlotFullException('That appointment time is no longer available. Please choose another slot.');
+                }
+                $workers = $this->workerService->getAvailable($data['appointment_date'], $data['appointment_time_from'], $data['appointment_time_until'], $appointment->id);
+                $data['worker_ids'] = $workers->take(WorkerService::APPOINTMENT_WORKER_COUNT)->modelKeys();
+            }
+
             $appointment->update([
                 'status' => AppointmentStatus::Rescheduled,
                 'appointment_date' => $data['appointment_date'],
@@ -308,6 +331,21 @@ class AppointmentService
         AppointmentRescheduled::dispatch($appointment->fresh(), $actor);
 
         return $appointment->fresh();
+    }
+
+    private function ensureStaffSlotAvailable(Appointment $appointment, array $data): void
+    {
+        app(AppointmentAvailability::class)->lock($data['appointment_date']);
+        $from = CarbonImmutable::parse("{$data['appointment_date']} {$data['appointment_time_from']}", 'Asia/Manila');
+        $until = CarbonImmutable::parse("{$data['appointment_date']} {$data['appointment_time_until']}", 'Asia/Manila');
+        $duration = (int) $from->diffInMinutes($until);
+        $ids = $data['worker_ids'] ?? $appointment->workers()->pluck('users.id')->all();
+        $slots = $duration >= 20 && $duration <= 480 && $ids
+            ? $this->workerService->availableSlots($data['appointment_date'], $duration, $appointment->id, false, $ids)
+            : [];
+        if (! collect($slots)->contains(fn ($slot) => $slot['start_time'] === $data['appointment_time_from'] && $slot['end_time'] === $data['appointment_time_until'])) {
+            throw new SlotFullException('The selected staff are unavailable for this time. Please select an available slot.');
+        }
     }
 
     public function markOnTheWay(Appointment $appointment, User $actor): Appointment

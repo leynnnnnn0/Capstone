@@ -11,6 +11,7 @@ import type { ComponentType } from "react";
 import {
   formatCustomerDate,
   formatCustomerSchedule,
+  formatCustomerTime,
 } from "@/features/customer/customer-utils";
 import type { CustomerAppointment } from "@/features/customer/types";
 
@@ -33,12 +34,14 @@ export default function AppointmentInfoCard({ appointment }: { appointment: Cust
         <Info
           icon={CalendarDays}
           label="Preferred Date"
-          value={formatCustomerDate(appointment.preferred_date)}
+          value={formatCustomerDate(appointment.status === "pending" ? appointment.appointment_date ?? appointment.preferred_date : appointment.preferred_date)}
         />
         <Info
           icon={Clock}
           label="Preferred Time"
-          value={appointment.preferred_time === "morning" ? "Morning (8 AM-12 PM)" : "Afternoon (1-5 PM)"}
+          value={appointment.status === "pending" && appointment.appointment_time_from && appointment.appointment_time_until
+            ? `${formatCustomerTime(appointment.appointment_time_from)} - ${formatCustomerTime(appointment.appointment_time_until)}`
+            : appointment.preferred_time === "morning" ? "Morning (8 AM-12 PM)" : "Afternoon (1-5 PM)"}
         />
         {appointment.status !== "pending" && (
           <>

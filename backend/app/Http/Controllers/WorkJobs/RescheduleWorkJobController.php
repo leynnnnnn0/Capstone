@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\WorkJobs;
 
+use App\Enums\FabricationStatus;
+use Illuminate\Validation\ValidationException;
 use App\Exceptions\InvalidStatusTransitionException;
 use App\Http\Controllers\Concerns\AuthorizesAssignedWork;
 use App\Http\Controllers\Controller;
@@ -27,7 +29,7 @@ class RescheduleWorkJobController extends Controller
 
         try {
             $validated = $request->validate([
-                'scheduled_date' => ['required', 'date', 'after_or_equal:today'],
+                'scheduled_date' => ['required', 'date', 'after_or_equal:today', ...($workJob->fabrication_status !== FabricationStatus::NotRequired && $workJob->fabrication_expected_completion_date ? ['after_or_equal:'.$workJob->fabrication_expected_completion_date->format('Y-m-d')] : [])],
                 'scheduled_time_from' => ['required', 'date_format:H:i'],
                 'scheduled_time_until' => ['required', 'date_format:H:i', 'after:scheduled_time_from'],
                 'reason' => ['required', 'string', 'max:500'],
@@ -41,6 +43,8 @@ class RescheduleWorkJobController extends Controller
                 'message' => 'Work job rescheduled.',
                 'data' => new WorkJobResource($workJob),
             ]);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (InvalidStatusTransitionException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (Throwable $e) {

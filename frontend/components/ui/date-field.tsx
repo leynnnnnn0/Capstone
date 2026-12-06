@@ -22,6 +22,10 @@ type DateFieldProps = {
   placeholder?: string
   className?: string
   disabled?: boolean
+  disabledDates?: string[]
+  datesLoading?: boolean
+  onMonthChange?: (month: Date) => void
+  onOpenChange?: (open: boolean) => void
   required?: boolean
   "aria-invalid"?: boolean
   "aria-describedby"?: string
@@ -43,6 +47,10 @@ function DateField({
   placeholder = "Pick a date",
   className,
   disabled = false,
+  disabledDates = [],
+  datesLoading = false,
+  onMonthChange,
+  onOpenChange,
   required = false,
   "aria-invalid": ariaInvalid,
   "aria-describedby": ariaDescribedBy,
@@ -57,7 +65,10 @@ function DateField({
 
   return (
     <div className="relative w-full">
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={open} onOpenChange={(nextOpen) => {
+        setOpen(nextOpen)
+        onOpenChange?.(nextOpen)
+      }}>
         <PopoverTrigger asChild>
           <Button
             id={id}
@@ -87,7 +98,12 @@ function DateField({
             startMonth={startMonth}
             endMonth={endMonth}
             captionLayout="dropdown"
-            disabled={[
+            onMonthChange={onMonthChange}
+            disabled={datesLoading ? true : [
+              ...disabledDates.flatMap((date) => {
+                const parsed = parseDate(date)
+                return parsed ? [parsed] : []
+              }),
               ...(minDate ? [{ before: minDate }] : []),
               ...(maxDate ? [{ after: maxDate }] : []),
             ]}

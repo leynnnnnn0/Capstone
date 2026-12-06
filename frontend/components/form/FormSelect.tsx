@@ -22,6 +22,7 @@ type FormSelectProps<TValue extends string> = {
   onValueChange: (value: TValue) => void;
   placeholder?: string;
   error?: string;
+  onOpenChange?: (open: boolean) => void;
 };
 
 export default function FormSelect<TValue extends string>({
@@ -32,11 +33,12 @@ export default function FormSelect<TValue extends string>({
   onValueChange,
   placeholder = "Select an option",
   error,
+  onOpenChange,
 }: FormSelectProps<TValue>) {
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Select value={value} onValueChange={(nextValue) => onValueChange(nextValue as TValue)}>
+      <Select value={value} onOpenChange={onOpenChange} onValueChange={(nextValue) => onValueChange(nextValue as TValue)}>
         <SelectTrigger id={id} className="w-full">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>

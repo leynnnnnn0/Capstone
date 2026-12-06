@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Appointments;
 
 use App\Exceptions\InvalidStatusTransitionException;
+use App\Exceptions\SlotFullException;
 use App\Http\Controllers\Concerns\AuthorizesAssignedWork;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Appointments\RescheduleAppointmentRequest;
@@ -43,7 +44,7 @@ class RescheduleAppointmentController extends Controller
                 'message' => 'Appointment rescheduled.',
                 'data' => new AppointmentResource($appointment),
             ]);
-        } catch (InvalidStatusTransitionException $e) {
+        } catch (InvalidStatusTransitionException|SlotFullException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         } catch (Throwable $e) {
             Log::error('Failed to reschedule appointment', [

@@ -133,7 +133,7 @@ export default function CustomerWorkJobRatingCard({
                 <button
                   key={value}
                   type="button"
-                  className="rounded-md p-1 text-secondary transition hover:bg-secondary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40"
+                  className="rounded-md p-1 text-amber-500 transition hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40"
                   onClick={() => {
                     setRating(value);
                     setErrors((current) => ({ ...current, rating: undefined }));

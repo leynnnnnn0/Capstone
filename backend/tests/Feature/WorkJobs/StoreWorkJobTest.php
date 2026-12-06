@@ -231,3 +231,43 @@ it('blocks work jobs when email and phone belong to different customers', functi
         ->assertStatus(422)
         ->assertJsonValidationErrors(['contact']);
 });
+
+
+it('requires the work job date to be on or after fabrication completion', function (int $offset, bool $allowed) use ($validPayload) {
+    $completion = now()->addDays(5);
+    $response = $this->actingAs($this->admin)->postJson('/api/v1/work-jobs', [
+        ...$validPayload(),
+        'worker_ids' => $this->workers->modelKeys(),
+        'fabrication_status' => 'pending',
+        'fabrication_expected_completion_date' => $completion->toDateString(),
+        'scheduled_date' => $completion->copy()->addDays($offset)->toDateString(),
+    ]);
+    if ($allowed) {
+        $response->assertCreated();
+    } else {
+        $response->assertUnprocessable()->assertJsonValidationErrors('scheduled_date');
+        expect(WorkJob::count())->toBe(0);
+    }
+})->with([[-1, false], [0, true], [1, true]]);
+
+it('rejects editing or rescheduling before fabrication completion', function (string $action) use ($validPayload) {
+    $completion = now()->addDays(5)->toDateString();
+    $job = WorkJob::factory()->create([
+        'status' => WorkJobStatus::Confirmed,
+        'scheduled_date' => now()->addDays(6)->toDateString(),
+        'fabrication_status' => 'pending',
+        'fabrication_expected_completion_date' => $completion,
+    ]);
+    $payload = [
+        ...$validPayload(),
+        'worker_ids' => $this->workers->modelKeys(),
+        'fabrication_status' => 'pending',
+        'fabrication_expected_completion_date' => $completion,
+        'scheduled_date' => now()->addDays(4)->toDateString(),
+        'reason' => 'Changing the installation date.',
+    ];
+    $url = "/api/v1/work-jobs/{$job->id}".($action === 'reschedule' ? '/reschedule' : '');
+    $this->actingAs($this->admin)->patchJson($url, $payload)
+        ->assertUnprocessable()->assertJsonValidationErrors('scheduled_date');
+    expect($job->refresh()->scheduled_date)->toBe(now()->addDays(6)->toDateString());
+})->with(['edit', 'reschedule']);

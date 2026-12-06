@@ -12,10 +12,13 @@ import { quotationPdfUrl } from "@/features/admin-appointments/admin-appointment
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { normalizeAssetUrl } from "@/features/products/product-utils";
 import { formatPeso } from "@/features/customer/customer-utils";
 import { formatDimensionAsCentimeters } from "@/features/quotes/quote-utils";
 import type { CustomerAppointment, CustomerQuotation, CustomerQuotationItem, CustomerQuotationItemImage } from "@/features/customer/types";
@@ -36,10 +39,12 @@ export default function CustomerQuoteSummary({
   canSign?: boolean;
   canDownload?: boolean;
   onSigned?: () => void;
-  onApprove?: () => void;
+  onApprove?: () => void | Promise<void>;
   approving?: boolean;
   appointment?: CustomerAppointment;
 }) {
+  const [approvalOpen, setApprovalOpen] = useState(false);
+  const [submittingApproval, setSubmittingApproval] = useState(false);
   const [signOpen, setSignOpen] = useState(false);
   const [showAllItems, setShowAllItems] = useState(false);
   const [photoItemId, setPhotoItemId] = useState<number | null>(null);
@@ -165,10 +170,44 @@ export default function CustomerQuoteSummary({
       )}
 
       {onApprove && (
-        <Button type="button" className="mt-4 w-full" disabled={approving} onClick={onApprove}>
+        <Button type="button" className="mt-4 w-full" disabled={approving || submittingApproval} onClick={() => setApprovalOpen(true)}>
           {approving ? "Approving…" : "Approve quotation"}
         </Button>
       )}
+
+      <Dialog open={approvalOpen && Boolean(onApprove)} onOpenChange={(open) => {
+        if (!approving && !submittingApproval) setApprovalOpen(open);
+      }}>
+        <DialogContent showCloseButton={!approving && !submittingApproval}>
+          <DialogHeader>
+            <DialogTitle>Approve this quotation?</DialogTitle>
+            <DialogDescription>
+              Please confirm that you have reviewed the items, prices, and quotation details before approving.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center justify-between gap-4 rounded-lg border bg-muted/30 p-4 text-sm">
+            <span>{items.length} quoted item{items.length === 1 ? "" : "s"}</span>
+            <span className="font-semibold">{formatPeso(totalEstimate)}</span>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={approving || submittingApproval} onClick={() => setApprovalOpen(false)}>
+              Go back
+            </Button>
+            <Button type="button" disabled={approving || submittingApproval} onClick={async () => {
+              if (!onApprove || approving || submittingApproval) return;
+              setSubmittingApproval(true);
+              try {
+                await onApprove();
+                setApprovalOpen(false);
+              } finally {
+                setSubmittingApproval(false);
+              }
+            }}>
+              {approving || submittingApproval ? "Approving…" : "Confirm approval"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {isSigned && quotation.customer_signed_at && (
         <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-700">
@@ -357,7 +396,7 @@ function ReadonlyPhotoDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const [previewImage, setPreviewImage] = useState<CustomerQuotationItemImage | null>(null);
-  const previewSrc = previewImage?.image_url || previewImage?.url;
+  const previewSrc = normalizeAssetUrl(previewImage?.image_url || previewImage?.url);
 
   return (
     <>
@@ -411,7 +450,7 @@ function ReadonlyImageGroup({
       <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-500">{title}</p>
       <div className="flex gap-2 overflow-x-auto pb-1">
         {safeImages.map((image) => {
-          const src = image.image_url || image.url;
+          const src = normalizeAssetUrl(image.image_url || image.url);
 
           if (!src) return null;
 
@@ -465,7 +504,7 @@ function formatItemStatus(status?: string | null) {
 
 function productImage(product?: Product | null) {
   if (!product) return null;
-  if (product.cover_image) return product.cover_image;
+  if (product.cover_image) return normalizeAssetUrl(product.cover_image);
 
   return firstImage(product.images) ?? firstImage(product.product_images);
 }
@@ -474,5 +513,5 @@ function firstImage(collection?: ResourceCollection<ProductImage>) {
   const images = Array.isArray(collection) ? collection : collection?.data;
   const image = images?.[0];
 
-  return image?.image_url ?? image?.url ?? null;
+  return normalizeAssetUrl(image?.image_url ?? image?.url) || null;
 }

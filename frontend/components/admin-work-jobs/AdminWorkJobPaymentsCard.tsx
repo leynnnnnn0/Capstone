@@ -76,8 +76,10 @@ export default function AdminWorkJobPaymentsCard({
   const [fieldErrors, setFieldErrors] = useState<ManualPaymentErrors>({});
   const summary = workJob.payment_summary;
   const payableTotal = summary.payable_total ?? summary.quotation_total;
+  const awaitingApproval = Boolean(summary.awaiting_quotation_approval) && payableTotal <= 0;
+  const estimatedTotal = summary.estimated_quotation_total ?? 0;
   const paymentNotRequired = Boolean(summary.payment_not_required);
-  const paymentStatusLabel = paymentNotRequired ? "Covered" : summary.is_fully_paid ? "Paid" : "Open";
+  const paymentStatusLabel = paymentNotRequired ? "Covered" : awaitingApproval ? "Awaiting acceptance" : summary.is_fully_paid ? "Paid" : "Open";
   const hasAdjustments = Boolean(
     paymentNotRequired ||
     (summary.approved_charges_total ?? 0) > 0 ||
@@ -179,9 +181,9 @@ export default function AdminWorkJobPaymentsCard({
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-xs">
-        <AmountTile label="Total" value={payableTotal} />
+        <AmountTile label={awaitingApproval ? "Estimated total" : "Total"} value={awaitingApproval ? estimatedTotal : payableTotal} />
         <AmountTile label="Paid" value={summary.paid_amount} />
-        <AmountTile label="Balance" value={summary.remaining_amount} strong />
+        <AmountTile label={awaitingApproval ? "Currently due" : "Balance"} value={summary.remaining_amount} strong />
       </div>
 
       {hasAdjustments && (
@@ -218,10 +220,17 @@ export default function AdminWorkJobPaymentsCard({
 
       {summary.down_payment_required && (
         <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-          Required down payment: {formatPeso(summary.down_payment_amount)} ({summary.down_payment_percentage}%).
-          {summary.down_payment_remaining_amount > 0
-            ? ` Still due: ${formatPeso(summary.down_payment_remaining_amount)}.`
-            : " Down payment complete."}
+          {awaitingApproval ? (
+            <>Estimated down payment: {formatPeso(summary.estimated_down_payment_amount ?? 0)} ({summary.down_payment_percentage}%). Awaiting quotation acceptance; payment is not due yet.</>
+          ) : payableTotal <= 0 ? (
+            <>Down payment: {summary.down_payment_percentage}%. The amount will be available once a quotation is approved.</>
+          ) : (
+            <>Down payment target: {formatPeso(summary.down_payment_amount)} ({summary.down_payment_percentage}%).
+              {summary.down_payment_remaining_amount > 0
+                ? ` Remaining down payment: ${formatPeso(summary.down_payment_remaining_amount)}.`
+                : " Down payment is complete."}
+            </>
+          )}
         </div>
       )}
 

@@ -439,3 +439,85 @@ it('cancels pending paypal checkout attempts when an offline payment is recorded
     expect($pending->fresh()->status)->toBe(PaymentStatus::Cancelled);
     expect($pending->fresh()->remarks)->toBe('Cancelled because an offline payment changed the payable balance.');
 });
+
+it('shows an estimated down payment while quotation acceptance is pending', function () {
+    $quotation = Quotation::factory()->noDiscount()->create();
+    $item = QuotationItem::factory()->create([
+        'quotation_id' => $quotation->id,
+        'status' => 'for_acceptance',
+        'amount_per_piece' => 7920,
+        'options_amount' => 0,
+        'pieces' => 1,
+        'total_amount' => 7920,
+    ]);
+    $workJob = WorkJob::factory()->create([
+        'quotation_id' => $quotation->id,
+        'is_down_payment_required' => true,
+        'down_payment_percentage' => 50,
+    ]);
+    $service = app(WorkJobPaymentService::class);
+    $summary = $service->summary($workJob);
+    expect($summary['estimated_quotation_total'])->toBe(7920.0)
+        ->and($summary['estimated_down_payment_amount'])->toBe(3960.0)
+        ->and($summary['awaiting_quotation_approval'])->toBeTrue()
+        ->and($summary['payable_total'])->toBe(0.0)
+        ->and($summary['down_payment_satisfied'])->toBeFalse()
+        ->and($summary['can_accept_payment'])->toBeFalse();
+
+    $item->update(['status' => 'approved']);
+    $summary = $service->summary($workJob);
+    expect($summary['awaiting_quotation_approval'])->toBeFalse()
+        ->and($summary['payable_total'])->toBe(7920.0)
+        ->and($summary['down_payment_amount'])->toBe(3960.0)
+        ->and($summary['down_payment_remaining_amount'])->toBe(3960.0)
+        ->and($summary['can_pay_down_payment'])->toBeTrue();
+});
+
+
+it('caps each PayPal down payment at the configured amount', function (float $initial, float $expected) {
+    config(['paypal.initial_payment' => $initial]);
+    $customer = User::factory()->create(['role' => 'customer']);
+    $job = payableWorkJob(['is_down_payment_required' => true, 'down_payment_percentage' => 50], total: 7920);
+    $payPal = Mockery::mock(PayPalClient::class);
+    $payPal->shouldReceive('configured')->andReturnTrue();
+    $payPal->shouldReceive('currency')->andReturn('PHP');
+    $payPal->shouldReceive('createOrder')->andReturn(['id' => 'INITIAL-DEPOSIT']);
+    $service = new WorkJobPaymentService($payPal);
+    expect($service->summary($job)['next_due_amount'])->toBe($expected);
+    $payment = $service->createPayPalOrder($job, PaymentType::DownPayment, $customer)['payment'];
+    expect((float) $payment->amount)->toBe($expected);
+    $payment->update(['status' => PaymentStatus::Paid, 'paid_at' => now()]);
+    $summary = $service->summary($job);
+    expect($summary['down_payment_amount'])->toBe(3960.0)
+        ->and($summary['down_payment_remaining_amount'])->toBe(3960.0 - $expected)
+        ->and($summary['down_payment_satisfied'])->toBe($expected >= 3960);
+    if ($expected < 3960) {
+        expect($summary['next_due_amount'])->toBe(min($initial, 3960.0 - $expected));
+        $next = $service->createPayPalOrder($job, PaymentType::DownPayment, $customer)['payment'];
+        expect((float) $next->amount)->toBe(min($initial, 3960.0 - $expected));
+    }
+})->with([[10.0, 10.0], [5000.0, 3960.0], [0.0, 3960.0], [-10.0, 3960.0]]);
+
+
+it('caps final PayPal payments after the down payment has been paid', function () {
+    config(['paypal.initial_payment' => 10]);
+    $job = payableWorkJob(['is_down_payment_required' => true, 'down_payment_percentage' => 50], total: 7920);
+    $job->payments()->create([
+        'type' => PaymentType::DownPayment, 'method' => PaymentMethod::Cash,
+        'status' => PaymentStatus::Paid, 'amount' => 3960, 'currency' => 'PHP', 'paid_at' => now(),
+    ]);
+    $payPal = Mockery::mock(PayPalClient::class);
+    $payPal->shouldReceive('configured')->andReturnTrue();
+    $payPal->shouldReceive('currency')->andReturn('PHP');
+    $payPal->shouldReceive('createOrder')->andReturn(['id' => 'FINAL-CAPPED']);
+    $service = new WorkJobPaymentService($payPal);
+    expect($service->summary($job)['next_due_amount'])->toBe(10.0);
+    $payment = $service->createPayPalOrder($job, PaymentType::FinalPayment, null)['payment'];
+    expect((float) $payment->amount)->toBe(10.0);
+    $payment->update(['status' => PaymentStatus::Paid, 'paid_at' => now()]);
+    $summary = $service->summary($job);
+    expect($summary['paid_amount'])->toBe(3970.0)
+        ->and($summary['remaining_amount'])->toBe(3950.0)
+        ->and($summary['is_fully_paid'])->toBeFalse()
+        ->and($summary['next_due_amount'])->toBe(10.0);
+});

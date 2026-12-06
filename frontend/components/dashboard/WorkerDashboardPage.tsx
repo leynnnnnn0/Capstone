@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 import { BriefcaseBusiness, CalendarCheck, CheckCircle2, ClipboardList } from "lucide-react";
@@ -76,25 +76,46 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
         <p className="mt-1 text-xs text-muted-foreground sm:text-sm">Your assigned appointments, work jobs, progress, and calendar.</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid gap-3 lg:grid-cols-2">
         <TooltipProvider>
+          <div className="grid gap-3 sm:grid-cols-2">
           <MetricCard
             title="Upcoming Appointments"
             value={metrics.upcomingAppointments.length}
             description="Assigned inspections ahead"
             icon={CalendarCheck}
-            tooltip="Assigned inspections scheduled from today onward."
+            tooltip="Confirmed assigned appointments scheduled today or later."
             tone="blue"
-            className="staff-lead-metric col-span-2 lg:row-span-2"
+            className="staff-lead-metric h-full"
+            style={{ backgroundColor: "#f16f1b", backgroundImage: "none", borderColor: "#d75c10" }}
           />
           <MetricCard
             title="Upcoming Work Jobs"
             value={metrics.upcomingWorkJobs.length}
             description="Scheduled installation jobs"
             icon={BriefcaseBusiness}
-            tooltip="Assigned installation or service jobs scheduled from today onward."
+            tooltip="Confirmed or rescheduled assigned work jobs scheduled today or later."
+            tone="blue"
+            className="staff-lead-metric h-full"
+            style={{ backgroundColor: "#f16f1b", backgroundImage: "none", borderColor: "#d75c10" }}
+          />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+          <MetricCard
+            title="Active Appointments"
+            value={metrics.activeAppointments}
+            description="Unfinished assigned inspections"
+            icon={CalendarCheck}
+            tooltip="Assigned confirmed, rescheduled, on-the-way, and in-progress appointments, including overdue schedules."
             tone="mist"
-            className="col-span-2"
+          />
+          <MetricCard
+            title="Active Work Jobs"
+            value={metrics.activeWorkJobs}
+            description="Unfinished assigned jobs"
+            icon={BriefcaseBusiness}
+            tooltip="Assigned confirmed, rescheduled, on-the-way, and in-progress work jobs, including overdue schedules."
+            tone="mist"
           />
           <MetricCard
             title="Finished Appointments"
@@ -112,6 +133,7 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
             tooltip="Assigned work jobs marked completed."
             tone="slate"
           />
+          </div>
         </TooltipProvider>
       </div>
 
@@ -123,10 +145,10 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
           </CardHeader>
           <CardContent>
             <div className="staff-chart-panel">
-              <ChartContainer config={chartConfig} className="h-[210px] sm:h-[230px]">
+              <ChartContainer config={chartConfig} className="h-[250px] w-full aspect-auto sm:h-[270px]">
                 <BarChart data={metrics.statusChart} margin={{ left: 0, right: 8, top: 12 }}>
                   <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                  <XAxis dataKey="status" tickLine={false} axisLine={false} />
+                  <XAxis dataKey="status" tickLine={false} axisLine={false} interval={0} angle={-25} textAnchor="end" height={65} tick={{ fontSize: 11 }} />
                   <YAxis width={28} allowDecimals={false} tickLine={false} axisLine={false} />
                   <Tooltip content={<ChartTooltipContent />} />
                   <Bar dataKey="count" fill="var(--color-count)" radius={[6, 6, 0, 0]} />
@@ -152,13 +174,13 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
       </div>
 
       <div className="grid gap-3 xl:grid-cols-2">
-        <ScheduleList title="Upcoming Appointments" items={metrics.upcomingAppointments.map((appointment) => ({
+        <ScheduleList title="Upcoming Appointments" items={metrics.upcomingAppointments.slice(0, 6).map((appointment) => ({
           href: `/dashboard/appointments/${appointment.id}`,
           code: appointment.appointment_number,
           title: appointment.full_name,
           detail: `${formatAdminDate(appointment.appointment_date)} · ${formatAdminTime(appointment.appointment_time_from)} - ${formatAdminTime(appointment.appointment_time_until)}`,
         }))} />
-        <ScheduleList title="Upcoming Work Jobs" items={metrics.upcomingWorkJobs.map((job) => ({
+        <ScheduleList title="Upcoming Work Jobs" items={metrics.upcomingWorkJobs.slice(0, 6).map((job) => ({
           href: `/dashboard/work-jobs/${job.id}`,
           code: job.work_job_number,
           title: job.full_name,
@@ -193,6 +215,7 @@ function MetricCard({
   tooltip,
   tone,
   className,
+  style,
 }: {
   title: string;
   value: number;
@@ -201,12 +224,14 @@ function MetricCard({
   tooltip: string;
   tone: SummaryTone;
   className?: string;
+  style?: CSSProperties;
 }) {
   return (
     <UiTooltip>
       <TooltipTrigger asChild>
         <AdminSummaryCard
           className={className}
+          style={style}
           label={title}
           value={value}
           icon={Icon}
@@ -257,15 +282,13 @@ function ScheduleItem({ href, code, title, detail }: ScheduleLine) {
 }
 
 function buildWorkerMetrics(appointments: AdminAppointment[], workJobs: AdminWorkJob[]) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const upcomingAppointments = appointments
-    .filter((item) => item.appointment_date && item.appointment_date >= today && !["cancelled", "no_show", "completed"].includes(item.status))
-    .sort((a, b) => `${a.appointment_date}${a.appointment_time_from}`.localeCompare(`${b.appointment_date}${b.appointment_time_from}`))
-    .slice(0, 6);
+    .filter((item) => item.appointment_date && item.appointment_date >= today && item.status === "confirmed")
+    .sort((a, b) => `${a.appointment_date}${a.appointment_time_from}`.localeCompare(`${b.appointment_date}${b.appointment_time_from}`));
   const upcomingWorkJobs = workJobs
-    .filter((item) => item.scheduled_date && item.scheduled_date >= today && !["cancelled", "completed"].includes(item.status))
-    .sort((a, b) => `${a.scheduled_date}${a.scheduled_time_from}`.localeCompare(`${b.scheduled_date}${b.scheduled_time_from}`))
-    .slice(0, 6);
+    .filter((item) => item.scheduled_date && item.scheduled_date >= today && ["confirmed", "rescheduled"].includes(item.status))
+    .sort((a, b) => `${a.scheduled_date}${a.scheduled_time_from}`.localeCompare(`${b.scheduled_date}${b.scheduled_time_from}`));
 
   const appointmentStatus = new Map<string, number>();
   appointments.forEach((item) => appointmentStatus.set(item.status, (appointmentStatus.get(item.status) ?? 0) + 1));
@@ -274,11 +297,13 @@ function buildWorkerMetrics(appointments: AdminAppointment[], workJobs: AdminWor
   return {
     upcomingAppointments,
     upcomingWorkJobs,
+    activeAppointments: appointments.filter((item) => ["confirmed", "rescheduled", "on_the_way", "in_progress"].includes(item.status)).length,
+    activeWorkJobs: workJobs.filter((item) => ["confirmed", "rescheduled", "on_the_way", "in_progress"].includes(item.status)).length,
     finishedAppointments: appointments.filter((item) => item.status === "completed").length,
     finishedWorkJobs: workJobs.filter((item) => item.status === "completed").length,
     todayItems: [
       ...appointments
-        .filter((item) => item.appointment_date === today)
+        .filter((item) => item.appointment_date === today && ["confirmed", "rescheduled", "on_the_way", "in_progress"].includes(item.status))
         .map((item) => ({
           href: `/dashboard/appointments/${item.id}`,
           code: item.appointment_number,
@@ -286,7 +311,7 @@ function buildWorkerMetrics(appointments: AdminAppointment[], workJobs: AdminWor
           detail: `${formatAdminTime(item.appointment_time_from)} - ${formatAdminTime(item.appointment_time_until)}`,
         })),
       ...workJobs
-        .filter((item) => item.scheduled_date === today)
+        .filter((item) => item.scheduled_date === today && ["confirmed", "rescheduled", "on_the_way", "in_progress"].includes(item.status))
         .map((item) => ({
           href: `/dashboard/work-jobs/${item.id}`,
           code: item.work_job_number,

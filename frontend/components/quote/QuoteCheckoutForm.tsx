@@ -239,7 +239,7 @@ export default function QuoteCheckoutForm({
               preferredDate={data.preferred_date}
               preferredTime={data.preferred_time}
               dateError={errors.preferred_date}
-              timeError={errors.preferred_time}
+              timeError={errors.appointment_time_from || errors.preferred_time}
               onPreferredDateChange={(preferredDate, preferredTime) => {
                 setData((current) => ({
                   ...current,
@@ -256,6 +256,7 @@ export default function QuoteCheckoutForm({
               }}
               onPreferredTimeChange={(value) => setField("preferred_time", value)}
               onExactScheduleChange={(date, start, durationMinutes) => {
+                setErrors((current) => ({ ...current, appointment_time_from: undefined, preferred_time: undefined }));
                 setData((current) => ({
                   ...current,
                   appointment_date: date,

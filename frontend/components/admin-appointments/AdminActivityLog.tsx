@@ -5,53 +5,9 @@ import {
   MessageSquare,
 } from "lucide-react";
 
+import { activityStatusStyles } from "@/features/customer/activity-status-styles";
 import type { CustomerRemark } from "@/features/customer/types";
 
-const actionStyles: Record<
-  string,
-  { dot: string; badge: string; label: string }
-> = {
-  confirmed: {
-    dot: "bg-primary",
-    badge: "bg-blue-600 text-white",
-    label: "Confirmed",
-  },
-  rescheduled: {
-    dot: "bg-amber-400",
-    badge: "bg-amber-500 text-white",
-    label: "Rescheduled",
-  },
-  on_the_way: {
-    dot: "bg-blue-500",
-    badge: "bg-indigo-600 text-white",
-    label: "On The Way",
-  },
-  in_progress: {
-    dot: "bg-purple-500",
-    badge: "bg-violet-600 text-white",
-    label: "On Going",
-  },
-  on_going: {
-    dot: "bg-purple-500",
-    badge: "bg-violet-600 text-white",
-    label: "On Going",
-  },
-  completed: {
-    dot: "bg-green-500",
-    badge: "bg-emerald-600 text-white",
-    label: "Completed",
-  },
-  cancelled: {
-    dot: "bg-red-400",
-    badge: "bg-red-600 text-white",
-    label: "Cancelled",
-  },
-  reopened: {
-    dot: "bg-sky-400",
-    badge: "bg-cyan-600 text-white",
-    label: "Reopened",
-  },
-};
 
 export default function AdminActivityLog({
   remarks,
@@ -77,7 +33,7 @@ export default function AdminActivityLog({
       ) : (
         <ol className="relative ml-2 space-y-0 border-l border-slate-200">
           {remarks.map((remark) => {
-            const style = actionStyles[remark.action] ?? {
+            const style = activityStatusStyles[remark.action] ?? {
               dot: "bg-slate-400",
               badge: "bg-slate-600 text-white",
               label: toTitleCase(remark.action),

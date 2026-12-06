@@ -48,6 +48,9 @@ class WorkJobPaymentService
         $approvedChargesTotal = $this->approvedChargesTotal($workJob);
         $discountTotal = $this->approvedDiscountTotal($workJob);
         $pendingChargesTotal = $this->pendingChargesTotal($workJob);
+        $estimatedQuotationTotal = $isBackJob ? 0.0 : $this->quotationTotal($workJob, includePending: true);
+        $awaitingQuotationApproval = ! $isBackJob
+            && $workJob->quotation?->quotation_items->contains('status', 'for_acceptance');
         $payableTotal = max($quotationTotal + $approvedChargesTotal - $discountTotal, 0);
         $paid = $this->paidPayments($workJob)->sum(fn (Payment $payment) => $payment->netAmount());
         $pending = $this->pendingPayments($workJob)->sum(fn (Payment $payment) => (float) $payment->amount);
@@ -87,12 +90,12 @@ class WorkJobPaymentService
                     ? PaymentType::FinalPayment->value
                     : PaymentType::FullPayment->value;
                 $nextDueAmount = $remaining;
-
-                $initialPayment = max((float) config('paypal.initial_payment', 0), 0);
-                if (! $downPaymentRequired && $paid <= 0 && $initialPayment > 0) {
-                    $nextDueAmount = min($initialPayment, $remaining);
-                }
             }
+        }
+
+        $checkoutLimit = max((float) config('paypal.initial_payment', 0), 0);
+        if ($checkoutLimit > 0) {
+            $nextDueAmount = min($nextDueAmount, $checkoutLimit);
         }
 
         $acceptedPaymentTypes = $this->acceptedPaymentTypes([
@@ -111,6 +114,9 @@ class WorkJobPaymentService
         return [
             'currency' => config('paypal.currency', 'PHP'),
             'quotation_total' => round($quotationTotal, 2),
+            'estimated_quotation_total' => round($estimatedQuotationTotal, 2),
+            'estimated_down_payment_amount' => $downPaymentRequired ? round(max($estimatedQuotationTotal + $approvedChargesTotal - $discountTotal, 0) * $downPaymentPercentage / 100, 2) : 0.0,
+            'awaiting_quotation_approval' => (bool) $awaitingQuotationApproval,
             'base_quotation_total' => round($quotationTotal, 2),
             'source_quotation_total' => round($sourceQuotationTotal, 2),
             'is_back_job_billing' => $isBackJob,
@@ -128,7 +134,7 @@ class WorkJobPaymentService
             'down_payment_percentage' => $downPaymentPercentage,
             'down_payment_amount' => round($downPaymentAmount, 2),
             'down_payment_remaining_amount' => round($downPaymentRemaining, 2),
-            'down_payment_satisfied' => ! $downPaymentRequired || $downPaymentRemaining <= 0,
+            'down_payment_satisfied' => ! $downPaymentRequired || ($payableTotal > 0 && $downPaymentRemaining <= 0),
             'final_payment_amount' => round($remaining, 2),
             'additional_charge_amount' => round($additionalChargeAmount, 2),
             'next_due_type' => $nextDueType,
@@ -382,12 +388,14 @@ class WorkJobPaymentService
             ]);
         }
 
-        return match ($type) {
+        $amount = match ($type) {
             PaymentType::FullPayment => $this->fullPaymentDue($summary),
             PaymentType::DownPayment => $this->downPaymentDue($summary),
             PaymentType::FinalPayment => $this->finalPaymentDue($summary),
             PaymentType::AdditionalCharge => $this->additionalChargeDue($summary),
         };
+        $checkoutLimit = (float) ($summary['initial_payment_amount'] ?? 0);
+        return $checkoutLimit > 0 ? min($amount, $checkoutLimit) : $amount;
     }
 
     private function fullPaymentDue(array $summary): float
@@ -398,11 +406,6 @@ class WorkJobPaymentService
             throw ValidationException::withMessages([
                 'type' => 'Use additional charge payment for post-payment charges.',
             ]);
-        }
-
-        $initialPayment = (float) ($summary['initial_payment_amount'] ?? 0);
-        if ((float) ($summary['paid_amount'] ?? 0) <= 0 && $initialPayment > 0) {
-            return min($initialPayment, (float) $summary['remaining_amount']);
         }
 
         return (float) $summary['remaining_amount'];
@@ -572,7 +575,7 @@ class WorkJobPaymentService
         return $paid >= $quotationTotal ? $remaining : 0.0;
     }
 
-    private function quotationTotal(WorkJob $workJob): float
+    private function quotationTotal(WorkJob $workJob, bool $includePending = false): float
     {
         if (! $workJob->quotation) {
             return 0.0;
@@ -583,7 +586,7 @@ class WorkJobPaymentService
             : $workJob->quotation->quotation_items()->get();
 
         $subtotal = $items
-            ->where('status', 'approved')
+            ->whereIn('status', $includePending ? ['approved', 'for_acceptance'] : ['approved'])
             ->sum(fn ($item) => (float) $item->total_amount);
 
         $charges = collect($workJob->quotation->charges ?? [])->sum(fn ($charge) => (float) $charge['amount']);

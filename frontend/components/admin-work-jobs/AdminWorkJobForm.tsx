@@ -160,11 +160,35 @@ export default function AdminWorkJobForm({ workJobId }: { workJobId?: string }) 
     ? Number(quoteTotal) * (Number(data.down_payment_percentage || 0) / 100)
     : 0;
   const today = todayIsoDate();
+  const minimumWorkJobDate = data.fabrication_status !== "not_required" && data.fabrication_expected_completion_date > today
+    ? data.fabrication_expected_completion_date
+    : today;
   const startTimeMin = data.scheduled_date === today ? currentTimeValue() : undefined;
 
   function setField<Key extends keyof WorkJobFormValues>(field: Key, value: WorkJobFormValues[Key]) {
-    setData((current) => ({ ...current, [field]: value }));
-    setErrors((current) => ({ ...current, [field]: undefined }));
+    setData((current) => {
+      const next = { ...current, [field]: value };
+      if (
+        (field === "fabrication_expected_completion_date" || field === "fabrication_status") &&
+        next.fabrication_status !== "not_required" &&
+        next.fabrication_expected_completion_date &&
+        next.scheduled_date &&
+        next.scheduled_date < next.fabrication_expected_completion_date
+      ) {
+        next.scheduled_date = next.fabrication_expected_completion_date;
+      }
+      if (next.scheduled_date !== current.scheduled_date) {
+        next.worker_ids = [];
+      }
+      return next;
+    });
+    setErrors((current) => ({
+      ...current,
+      [field]: undefined,
+      ...(field === "fabrication_expected_completion_date" || field === "fabrication_status"
+        ? { scheduled_date: undefined }
+        : {}),
+    }));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -305,34 +329,6 @@ export default function AdminWorkJobForm({ workJobId }: { workJobId?: string }) 
           </section>
 
           <section className="rounded-lg border bg-card p-5 shadow-sm">
-            <SectionTitle title="Schedule Work Job" description="Set the actual production slot and assigned staff." />
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
-              <Field label="Work Job Date" error={errors.scheduled_date}>
-                <DateField min={today} value={data.scheduled_date} onChange={(value) => setField("scheduled_date", value)} />
-              </Field>
-                <Field label="Time From" error={errors.scheduled_time_from}>
-                  <Input type="time" min={startTimeMin} value={data.scheduled_time_from} onChange={(event) => setField("scheduled_time_from", event.target.value)} />
-                </Field>
-                <Field label="Time Until" error={errors.scheduled_time_until}>
-                  <Input type="time" min={data.scheduled_time_from || undefined} value={data.scheduled_time_until} onChange={(event) => setField("scheduled_time_until", event.target.value)} />
-                </Field>
-              </div>
-            <div className="mt-4 space-y-2">
-              <div className="flex items-center gap-2">
-                <Users className="size-4 text-primary" />
-                <Label>Assigned Staff</Label>
-              </div>
-              <WorkerMultiSelect
-                workers={workers}
-                value={data.worker_ids}
-                onChange={(value) => setField("worker_ids", value)}
-                label="Available Staff"
-                error={errors.worker_ids}
-              />
-            </div>
-          </section>
-
-          <section className="rounded-lg border bg-card p-5 shadow-sm">
             <SectionTitle title="Fabrication Plan" description="Tell the customer what happens between approval and installation." />
             <div className="mt-4 rounded-lg border bg-muted/30 p-4">
               <label className="flex items-start gap-3">
@@ -375,6 +371,34 @@ export default function AdminWorkJobForm({ workJobId }: { workJobId?: string }) 
                   </div>
                 </div>
               )}
+            </div>
+          </section>
+
+          <section className="rounded-lg border bg-card p-5 shadow-sm">
+            <SectionTitle title="Schedule Work Job" description="Set the actual production slot and assigned staff." />
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              <Field label="Work Job Date" error={errors.scheduled_date}>
+                <DateField min={minimumWorkJobDate} value={data.scheduled_date} onChange={(value) => setField("scheduled_date", value)} />
+              </Field>
+                <Field label="Time From" error={errors.scheduled_time_from}>
+                  <Input type="time" min={startTimeMin} value={data.scheduled_time_from} onChange={(event) => setField("scheduled_time_from", event.target.value)} />
+                </Field>
+                <Field label="Time Until" error={errors.scheduled_time_until}>
+                  <Input type="time" min={data.scheduled_time_from || undefined} value={data.scheduled_time_until} onChange={(event) => setField("scheduled_time_until", event.target.value)} />
+                </Field>
+              </div>
+            <div className="mt-4 space-y-2">
+              <div className="flex items-center gap-2">
+                <Users className="size-4 text-primary" />
+                <Label>Assigned Staff</Label>
+              </div>
+              <WorkerMultiSelect
+                workers={workers}
+                value={data.worker_ids}
+                onChange={(value) => setField("worker_ids", value)}
+                label="Available Staff"
+                error={errors.worker_ids}
+              />
             </div>
           </section>
 
@@ -461,13 +485,13 @@ export default function AdminWorkJobForm({ workJobId }: { workJobId?: string }) 
       </form>
 
       <Sheet open={calendarOpen} onOpenChange={setCalendarOpen}>
-        <SheetContent side="left" className="overflow-y-auto p-0 sm:max-w-none" style={{ width: "min(1180px, calc(100vw - 32px))", maxWidth: "none" }}>
+        <SheetContent side="left" className="overflow-hidden p-0 sm:max-w-none" style={{ width: "min(1180px, calc(100vw - 32px))", maxWidth: "none" }}>
           <SheetHeader className="border-b px-6 py-5 text-left">
             <SheetTitle>Calendar</SheetTitle>
             <SheetDescription>Appointments overview and staff schedule.</SheetDescription>
           </SheetHeader>
-          <div className="px-6 py-6">
-            <AdminAppointmentCalendar appointments={appointments} />
+          <div className="min-h-0 flex-1 px-6 pb-6">
+            <AdminAppointmentCalendar appointments={appointments} fitToContainer fillHeight />
           </div>
         </SheetContent>
       </Sheet>

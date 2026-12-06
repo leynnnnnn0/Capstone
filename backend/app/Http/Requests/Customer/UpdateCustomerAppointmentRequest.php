@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Customer;
 
+use Carbon\CarbonImmutable;
+use Illuminate\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -63,4 +65,26 @@ class UpdateCustomerAppointmentRequest extends FormRequest
             'items.*.selected_options.*.price_modifier' => ['required', 'numeric'],
         ];
     }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            if ($validator->errors()->hasAny(['appointment_date', 'appointment_time_from'])) {
+                return;
+            }
+
+            $start = CarbonImmutable::parse(
+                "{$this->input('appointment_date')} {$this->input('appointment_time_from')}",
+                'Asia/Manila'
+            );
+
+            if ($start->lte(CarbonImmutable::now('Asia/Manila'))) {
+                $validator->errors()->add(
+                    'appointment_time_from',
+                    'The appointment time must be later than the current time.'
+                );
+            }
+        });
+    }
+
 }

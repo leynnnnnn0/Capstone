@@ -172,6 +172,10 @@ export type CustomerWorkJobWarranty = {
 };
 
 export type WorkJobPaymentSummary = {
+  initial_payment_amount?: number;
+  estimated_quotation_total?: number;
+  estimated_down_payment_amount?: number;
+  awaiting_quotation_approval?: boolean;
   currency: string;
   quotation_total: number;
   base_quotation_total?: number;

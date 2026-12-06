@@ -535,7 +535,7 @@ export default function AdminAppointmentForm({ appointmentId }: { appointmentId?
       <Sheet open={calendarOpen} onOpenChange={setCalendarOpen}>
         <SheetContent
           side="left"
-          className="overflow-y-auto p-0 sm:max-w-none"
+          className="overflow-hidden p-0 sm:max-w-none"
           style={{ width: "min(1180px, calc(100vw - 32px))", maxWidth: "none" }}
         >
           <SheetHeader className="border-b px-6 py-5 text-left">
@@ -544,8 +544,8 @@ export default function AdminAppointmentForm({ appointmentId }: { appointmentId?
               Appointments overview and staff schedule.
             </SheetDescription>
           </SheetHeader>
-          <div className="px-6 py-6">
-            <AdminAppointmentCalendar appointments={appointments} />
+          <div className="min-h-0 flex-1 px-6 pb-6">
+            <AdminAppointmentCalendar appointments={appointments} fitToContainer fillHeight />
           </div>
         </SheetContent>
       </Sheet>

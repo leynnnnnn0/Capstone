@@ -99,6 +99,14 @@ class StoreWorkJobRequest extends FormRequest
                 (string) $this->input('fabrication_status', FabricationStatus::NotRequired->value)
             );
 
+            $completionDate = $this->input('fabrication_expected_completion_date');
+            if ($fabricationStatus && $fabricationStatus !== FabricationStatus::NotRequired
+                && is_string($completionDate) && $completionDate !== ''
+                && ! $validator->errors()->hasAny(['scheduled_date', 'fabrication_expected_completion_date'])
+                && $date < $completionDate) {
+                $validator->errors()->add('scheduled_date', 'Work job date must be on or after the expected fabrication completion date.');
+            }
+
             if ($fabricationStatus?->requiresExpectedCompletionDate() && ! $this->filled('fabrication_expected_completion_date')) {
                 $validator->errors()->add(
                     'fabrication_expected_completion_date',

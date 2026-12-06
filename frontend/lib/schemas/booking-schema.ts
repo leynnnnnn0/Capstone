@@ -24,7 +24,7 @@ export const bookingSchema = z.object({
     message: "Preferred time is required.",
   }),
   appointment_date: requiredDateSchema("Appointment date"),
-  appointment_time_from: z.string().regex(/^\d{2}:\d{2}$/, "Start time is required."),
+  appointment_time_from: z.string().regex(/^\d{2}:\d{2}$/, "Please select a preferred time."),
   appointment_time_until: z.string().optional(),
   travel_duration_minutes: z.number().int().min(20).max(480),
   service_type: z.literal("quotation"),

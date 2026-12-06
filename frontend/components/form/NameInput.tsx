@@ -13,7 +13,7 @@ type NameInputProps = Omit<ComponentProps<typeof Input>, "onChange" | "value"> &
 export default function NameInput({
   value,
   onValueChange,
-  autoComplete = "name",
+  autoComplete = "given-name",
   inputMode = "text",
   ...props
 }: NameInputProps) {

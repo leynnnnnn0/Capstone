@@ -10,12 +10,14 @@ export default function WorkerMultiSelect({
   onChange,
   label = "Assigned Staff",
   error,
+  placeholder,
 }: {
   workers: AdminWorker[];
   value: number[];
   onChange: (value: number[]) => void;
   label?: string;
   error?: string;
+  placeholder?: string;
 }) {
   const options: MultiSelectOption[] = workers.map((worker) => ({
     label: worker.full_name,
@@ -27,9 +29,9 @@ export default function WorkerMultiSelect({
       <Label>{label}</Label>
       <MultiSelect
         options={options}
-        defaultValue={value.map(String)}
+        defaultValue={value.filter((id) => workers.some((worker) => worker.id === id)).map(String)}
         onValueChange={(nextValue) => onChange(nextValue.map(Number))}
-        placeholder={workers.length ? "Select staff" : "No available staff for this slot"}
+        placeholder={placeholder ?? (workers.length ? "Select staff" : "No available staff for this slot")}
         maxCount={3}
         hideSelectAll
         className="w-full"

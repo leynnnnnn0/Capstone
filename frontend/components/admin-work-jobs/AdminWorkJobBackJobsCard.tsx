@@ -79,6 +79,7 @@ export default function AdminWorkJobBackJobsCard({
   canCreate?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [staffLookup, setStaffLookup] = useState<"loading" | "ready" | "error">("loading");
   const [workers, setWorkers] = useState<AdminWorker[]>([]);
   const [form, setForm] = useState<AdminBackJobForm>(() => initialBackJobForm(workJob));
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -98,6 +99,8 @@ export default function AdminWorkJobBackJobsCard({
   }, [workJob.status]);
 
   function openBackJobDialog() {
+    setWorkers([]);
+    setStaffLookup("loading");
     setForm(initialBackJobForm(workJob));
     setErrors({});
     setConfirmOpen(false);
@@ -106,18 +109,30 @@ export default function AdminWorkJobBackJobsCard({
 
   useEffect(() => {
     if (!open || !form.scheduled_date || !form.scheduled_time_from || !form.scheduled_time_until) {
-      if (!open) setWorkers([]);
       return;
     }
 
+    let active = true;
     fetchAvailableWorkers({
       appointment_date: form.scheduled_date,
       appointment_time_from: form.scheduled_time_from,
       appointment_time_until: form.scheduled_time_until,
       worker_ids: [],
     })
-      .then((response) => setWorkers(response.data))
-      .catch(() => setWorkers([]));
+      .then((response) => {
+        if (!active) return;
+        setWorkers(response.data);
+        setStaffLookup("ready");
+        const availableIds = new Set(response.data.map((worker) => worker.id));
+        setForm((current) => ({ ...current, worker_ids: current.worker_ids.filter((id) => availableIds.has(id)) }));
+      })
+      .catch(() => {
+        if (!active) return;
+        setWorkers([]);
+        setStaffLookup("error");
+        setForm((current) => ({ ...current, worker_ids: [] }));
+      });
+    return () => { active = false; };
   }, [open, form.scheduled_date, form.scheduled_time_from, form.scheduled_time_until]);
 
   function setBackJobDialogOpen(nextOpen: boolean) {
@@ -131,6 +146,10 @@ export default function AdminWorkJobBackJobsCard({
         ? normalizeTimeInput(String(value))
         : value;
 
+    if (["scheduled_date", "scheduled_time_from", "scheduled_time_until"].includes(field)) {
+      setStaffLookup("loading");
+      setWorkers([]);
+    }
     setForm((current) => ({ ...current, [field]: nextValue }));
     setErrors((current) => {
       const next = { ...current };
@@ -284,13 +303,14 @@ export default function AdminWorkJobBackJobsCard({
               </p>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-3">
               <FieldError label="Scheduled Date" error={errorFor(errors, "scheduled_date")}>
                 <DateField
                   value={form.scheduled_date}
                   onChange={(value) => setField("scheduled_date", value)}
                 />
               </FieldError>
+
+            <div className="grid gap-3 sm:grid-cols-2">
               <FieldError label="From" error={errorFor(errors, "scheduled_time_from")}>
                 <Input
                   type="time"
@@ -312,6 +332,7 @@ export default function AdminWorkJobBackJobsCard({
               value={form.worker_ids}
               onChange={(value) => setField("worker_ids", value)}
               label="Assigned Staff"
+              placeholder={staffLookup === "loading" ? "Checking available staff…" : staffLookup === "error" ? "Unable to load staff. Please change the date or time to retry." : undefined}
               error={errorFor(errors, "worker_ids")}
             />
 
@@ -371,7 +392,7 @@ export default function AdminWorkJobBackJobsCard({
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button type="button" onClick={submit} disabled={saving}>
+            <Button type="button" onClick={submit} disabled={saving || staffLookup !== "ready" || workers.length === 0}>
               {saving ? <Loader2 className="size-4 animate-spin" /> : <CalendarClock className="size-4" />}
               Schedule Back Job
             </Button>
@@ -408,8 +429,8 @@ export default function AdminWorkJobBackJobsCard({
 function initialBackJobForm(workJob: AdminWorkJob): AdminBackJobForm {
   return {
     scheduled_date: nextDate(),
-    scheduled_time_from: workJob.scheduled_time_from ?? "09:00",
-    scheduled_time_until: workJob.scheduled_time_until ?? "11:00",
+    scheduled_time_from: normalizeTimeInput(workJob.scheduled_time_from ?? "09:00"),
+    scheduled_time_until: normalizeTimeInput(workJob.scheduled_time_until ?? "11:00"),
     worker_ids: workJob.workers.map((worker) => worker.id),
     back_job_reason: workJob.status === CustomerStatus.InProgress ? "unfinished_work" : "quality_issue",
     back_job_reason_other: "",

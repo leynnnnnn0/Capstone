@@ -10,6 +10,7 @@ use App\Mail\Appointments\AppointmentRescheduledMail;
 use App\Mail\Appointments\AppointmentStatusChangedMail;
 use App\Models\Appointment;
 use App\Models\User;
+use App\Services\UniSmsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 
@@ -51,7 +52,15 @@ it('queues confirmation email when appointment is booked', function () use ($app
 
 // ── Confirmed ─────────────────────────────────────────────────────
 
-it('queues confirmation email when appointment is confirmed', function () use ($appointmentPayload) {
+it('queues confirmation email and texts the customer when appointment is confirmed', function () use ($appointmentPayload) {
+    $this->mock(UniSmsService::class, function ($mock) {
+        $mock->shouldReceive('send')->once()->with(
+            '+63 912 345 6789',
+            Mockery::on(fn ($message) => str_contains($message, 'has been confirmed')
+                && str_contains($message, '09:00')
+                && str_contains($message, '11:00')),
+        )->andReturn(true);
+    });
     $appointment = Appointment::factory()->create([
         ...$appointmentPayload(),
         'email' => 'juan@example.com',

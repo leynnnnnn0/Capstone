@@ -49,9 +49,9 @@ export default function AdminAppointmentHeader({
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [cancellationOpen, setCancellationOpen] = useState(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
-  const canCancel = canCancelAppointment(appointment.status);
   const isLocked = [CustomerStatus.Cancelled, CustomerStatus.NoShow].includes(appointment.status);
   const isWorker = hasRole(user, "staff");
+  const canCancel = Boolean(user) && !isWorker && canCancelAppointment(appointment.status);
   const backHref = safeReturnTo(searchParams.get("returnTo"), "/dashboard/appointments");
 
   const refreshCalendar = useCallback(() => {
@@ -124,7 +124,7 @@ export default function AdminAppointmentHeader({
           <Sheet open={calendarOpen} onOpenChange={setCalendarOpen}>
             <SheetContent
               side="left"
-              className="overflow-y-auto p-0 sm:max-w-none"
+              className="overflow-hidden p-0 sm:max-w-none"
               style={{ width: "min(1180px, calc(100vw - 32px))", maxWidth: "none" }}
               onCloseAutoFocus={restoreMenuFocus}
             >
@@ -132,8 +132,8 @@ export default function AdminAppointmentHeader({
                 <SheetTitle>Calendar</SheetTitle>
                 <SheetDescription>Appointments overview and staff schedule.</SheetDescription>
               </SheetHeader>
-              <div className="px-6 py-6">
-                <AdminAppointmentCalendar appointments={appointments} />
+              <div className="min-h-0 flex-1 px-6 pb-6">
+                <AdminAppointmentCalendar appointments={appointments} fitToContainer fillHeight />
               </div>
             </SheetContent>
           </Sheet>

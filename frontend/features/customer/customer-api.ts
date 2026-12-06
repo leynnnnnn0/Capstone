@@ -80,6 +80,13 @@ export function approveCustomerQuotation(appointmentId: number, itemIds: number[
   });
 }
 
+export function approveCustomerWorkJobQuotation(workJobId: number, itemIds: number[]) {
+  return api<ResourceResponse<CustomerWorkJob>>(`/api/v1/customer/work-jobs/${workJobId}/quotation/approve`, {
+    method: "POST",
+    body: JSON.stringify({ item_ids: itemIds }),
+  });
+}
+
 export function signCustomerQuotation(
   quotationId: string | number,
   payload: { signer_name: string; signature: string; privacy_acknowledged: boolean },

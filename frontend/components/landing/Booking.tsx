@@ -49,6 +49,7 @@ const reveal = {
 
 export default function Booking() {
   const [data, setData] = useState<BookingForm>(() => createInitialBookingForm());
+  const [formResetKey, setFormResetKey] = useState(0);
   const [errors, setErrors] = useState<BookingFormErrors>({});
   const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -128,6 +129,7 @@ export default function Booking() {
       setSuccess("Appointment booked successfully. We will contact you soon.");
       toast.success("Appointment booked successfully.");
       setData(createInitialBookingForm());
+      setFormResetKey((current) => current + 1);
       setPrivacyAcknowledged(false);
       setPendingBooking(null);
       setConfirmOpen(false);
@@ -257,13 +259,14 @@ export default function Booking() {
             )}
           </AnimatePresence>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form key={formResetKey} onSubmit={handleSubmit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="first_name">First Name</Label>
                 <NameInput
                   id="first_name"
                   value={data.first_name}
+
                   onValueChange={(value) => setField("first_name", value)}
                   placeholder="Juan"
                 />
@@ -280,6 +283,7 @@ export default function Booking() {
                   value={data.last_name}
                   onValueChange={(value) => setField("last_name", value)}
                   placeholder="dela Cruz"
+                  autoComplete="family-name"
                 />
                 {fieldError("last_name") && (
                   <span className="text-xs text-red-500">
@@ -338,7 +342,7 @@ export default function Booking() {
               preferredDate={data.preferred_date}
               preferredTime={data.preferred_time}
               dateError={fieldError("preferred_date")}
-              timeError={fieldError("preferred_time")}
+              timeError={fieldError("appointment_time_from") || fieldError("preferred_time")}
               onPreferredDateChange={(preferredDate, preferredTime) => {
                 setData((current) => ({
                   ...current,
@@ -357,6 +361,7 @@ export default function Booking() {
                 setField("preferred_time", value)
               }
               onExactScheduleChange={(date, start, durationMinutes) => {
+                setErrors((current) => ({ ...current, appointment_time_from: undefined, preferred_time: undefined }));
                 setData((current) => ({
                   ...current,
                   appointment_date: date,

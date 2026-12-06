@@ -19,7 +19,7 @@ import WorkJobWarrantyCard from "@/components/work-jobs/WorkJobWarrantyCard";
 import { DetailPageSkeleton } from "@/components/ui/page-skeletons";
 import { hasRole } from "@/features/auth/current-user-api";
 import { fetchAdminWorkJob } from "@/features/admin-work-jobs/admin-work-job-api";
-import { CustomerStatus } from "@/features/customer/status";
+import { CustomerStatus, customerTerminalStatuses } from "@/features/customer/status";
 import type { AdminWorkJob } from "@/features/admin-work-jobs/types";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { affectsWorkJob } from "@/features/notifications/record-changes";
@@ -60,7 +60,7 @@ export default function AdminWorkJobShowPage({ workJobId }: { workJobId: string 
 
   return (
     <div className="space-y-6">
-      <AdminWorkJobHeader workJob={workJob} />
+      <AdminWorkJobHeader workJob={workJob} onUpdated={setWorkJob} />
       <AdminDetailTabs
         label="Work job details"
         tabs={[
@@ -85,11 +85,11 @@ export default function AdminWorkJobShowPage({ workJobId }: { workJobId: string 
               </>
             ),
           },
-          {
+          ...(workJob.fabrication.status !== "not_required" ? [{
             value: "fabrication",
             label: "Fabrication",
             content: <AdminWorkJobFabricationCard workJob={workJob} onUpdated={setWorkJob} canManage />,
-          },
+          }] : []),
           {
             value: "status",
             label: "Status",
@@ -129,6 +129,9 @@ export default function AdminWorkJobShowPage({ workJobId }: { workJobId: string 
           {
             value: "back-jobs",
             label: "Back Jobs",
+            indicatorDescription: workJob.back_jobs?.some((job) => !customerTerminalStatuses.includes(job.status))
+              ? "Unfinished back jobs"
+              : undefined,
             content: <AdminWorkJobBackJobsCard workJob={workJob} onUpdated={setWorkJob} canCreate={!isWorker} />,
           },
           {

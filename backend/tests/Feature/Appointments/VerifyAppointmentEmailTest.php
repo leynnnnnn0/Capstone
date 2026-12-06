@@ -74,7 +74,7 @@ it('renders a verification button in the pending appointment email', function ()
 
 it('confirms a scheduled booking for an authenticated verified customer and leaves an unverified booking pending', function () {
     Mail::fake();
-    User::factory()->create(['role' => 'staff']);
+    User::factory(2)->create(['role' => 'staff']);
     $verified = User::factory()->create(['role' => 'customer', 'email' => 'verified@example.com']);
     $unverified = User::factory()->unverified()->create(['role' => 'customer', 'email' => 'unverified@example.com']);
     $payload = [
@@ -112,6 +112,7 @@ it('confirms a scheduled booking for an authenticated verified customer and leav
 it('does not trust a confirmed status supplied by a public booking request', function () {
     Mail::fake();
     $worker = User::factory()->create(['role' => 'staff']);
+    User::factory()->create(['role' => 'staff']);
     $date = now()->addDays(3)->toDateString();
 
     $this->postJson('/api/v1/appointments', [

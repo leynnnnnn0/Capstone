@@ -143,8 +143,7 @@ export default function LocationPicker({
         }
       : null,
   );
-  // Keep the initial server and client render identical. The public Maps key can
-  // differ between the server process and the browser bundle on a deployment.
+
   const [mapLoaded, setMapLoaded] = useState(false);
   const [mapLoadError, setMapLoadError] = useState(false);
   const loadError = mapsAvailability === "missing" || mapLoadError;

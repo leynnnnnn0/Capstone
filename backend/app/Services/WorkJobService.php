@@ -188,8 +188,8 @@ class WorkJobService
             'address_pinned' => $appointment->address_pinned,
             'address_lat' => $appointment->address_lat,
             'address_lng' => $appointment->address_lng,
-            'service_type' => $appointment->service_type,
-            'service_type_other' => $appointment->service_type_other,
+            'service_type' => 'installation',
+            'service_type_other' => null,
             'scheduled_date' => $appointment->appointment_date,
             'scheduled_time_from' => $appointment->appointment_time_from,
             'scheduled_time_until' => $appointment->appointment_time_until,
@@ -415,6 +415,12 @@ class WorkJobService
      */
     public function updateFabrication(WorkJob $workJob, array $data, User $actor): WorkJob
     {
+        if ($workJob->fabrication_status === FabricationStatus::NotRequired) {
+            throw ValidationException::withMessages([
+                'status' => 'Fabrication is not required for this work job. Enable it in the work job settings before updating progress.',
+            ]);
+        }
+
         $status = FabricationStatus::from($data['status']);
         $wasReady = $workJob->fabrication_status === FabricationStatus::ReadyForInstallation;
         $isReady = $status === FabricationStatus::ReadyForInstallation;

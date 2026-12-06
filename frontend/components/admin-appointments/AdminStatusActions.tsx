@@ -167,6 +167,7 @@ export default function AdminStatusActions({
 }
 
 function nextAppointmentStatus(status: AdminAppointmentStatus) {
+  if (status === CustomerStatus.Rescheduled) return CustomerStatus.OnTheWay;
   const index = flow.indexOf(status);
   if (index === -1 || index === flow.length - 1) return null;
   return flow[index + 1];
@@ -190,7 +191,7 @@ function statusIcon(status: AdminAppointmentStatus) {
 }
 
 function StatusFlowIndicator({ current }: { current: AdminAppointmentStatus }) {
-  const currentIndex = flow.indexOf(current);
+  const currentIndex = flow.indexOf(current === CustomerStatus.Rescheduled ? CustomerStatus.Confirmed : current);
 
   return (
     <div className="flex items-center gap-1">

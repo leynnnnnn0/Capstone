@@ -63,12 +63,14 @@ export default function AdminWorkJobFabricationCard({
   canManage: boolean;
 }) {
   const fabrication = workJob.fabrication;
+  const canUpdateFabrication = canManage && fabrication.status !== "not_required";
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState<FormState>(() => toForm(workJob));
 
   function openEditor() {
+    if (!canUpdateFabrication) return;
     setForm(toForm(workJob));
     setError("");
     setOpen(true);
@@ -80,6 +82,7 @@ export default function AdminWorkJobFabricationCard({
   }
 
   async function save() {
+    if (!canUpdateFabrication) return;
     const needsEstimate = !["not_required", "ready_for_installation"].includes(form.status);
 
     if (needsEstimate && !form.expected_completion_date) {
@@ -127,7 +130,7 @@ export default function AdminWorkJobFabricationCard({
             {fabrication.description}
           </p>
         </div>
-        {canManage && (
+        {canUpdateFabrication && (
           <Button type="button" variant="outline" size="sm" className="shrink-0 gap-2" onClick={openEditor}>
             <Pencil className="size-3.5" />
             Update
@@ -153,7 +156,7 @@ export default function AdminWorkJobFabricationCard({
         </div>
       )}
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open && canUpdateFabrication} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Update fabrication progress</DialogTitle>

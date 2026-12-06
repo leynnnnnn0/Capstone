@@ -7,10 +7,12 @@ export default function CustomerRecordTabs({
   label,
   tabs,
   attentionTab,
+  attentionColor = "red",
 }: {
   label: string;
   tabs: { value: string; label: string; icon: LucideIcon }[];
   attentionTab?: string;
+  attentionColor?: "red" | "yellow";
 }) {
   return (
     <Tabs.List aria-label={label} className="flex flex-wrap gap-x-4 border-b border-border sm:gap-x-6">
@@ -25,8 +27,8 @@ export default function CustomerRecordTabs({
           {tabLabel}
           {value === attentionTab && (
             <span aria-hidden="true" className="relative flex size-2 shrink-0">
-              <span className="absolute inset-0 rounded-full bg-red-500 opacity-70 motion-safe:animate-ping motion-reduce:hidden group-data-[state=active]/tab:hidden" />
-              <span className="relative size-full rounded-full bg-red-600" />
+              <span className={`absolute inset-0 rounded-full opacity-70 motion-safe:animate-ping motion-reduce:hidden group-data-[state=active]/tab:hidden ${attentionColor === "yellow" ? "bg-yellow-500" : "bg-red-500"}`} />
+              <span className={`relative size-full rounded-full ${attentionColor === "yellow" ? "bg-yellow-500" : "bg-red-600"}`} />
             </span>
           )}
         </Tabs.Trigger>

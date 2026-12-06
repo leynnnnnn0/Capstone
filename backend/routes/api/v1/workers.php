@@ -9,9 +9,11 @@ Route::middleware(['auth:sanctum', 'account.role:owner,staff'])->prefix('workers
     Route::get('/', fn () => WorkerResource::collection(
         User::query()
             ->where(fn ($query) => $query
-                ->whereIn('role', ['staff', 'admin'])
-                ->orWhereHas('roles', fn ($query) => $query->whereIn('name', ['staff', 'admin']))
+                ->whereIn('role', ['staff'])
+                ->orWhereHas('roles', fn ($query) => $query->whereIn('name', ['staff']))
             )
+            ->where('role', '!=', 'admin')
+            ->whereDoesntHave('roles', fn ($query) => $query->where('name', 'admin'))
             ->orderBy('first_name')
             ->get()
     ));

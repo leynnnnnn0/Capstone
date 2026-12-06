@@ -8,6 +8,7 @@ use App\Models\WorkJob;
 use App\Services\Customer\CustomerRecordAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class CustomerWorkJobController extends Controller
 {
@@ -47,6 +48,28 @@ class CustomerWorkJobController extends Controller
             ->withQueryString();
 
         return response()->json(WorkJobResource::collection($workJobs)->response()->getData(true));
+    }
+
+    public function approveQuotation(Request $request, WorkJob $workJob): JsonResponse
+    {
+        abort_unless($this->recordAccess->canAccessWorkJob($request->user(), $workJob), 404);
+        $validated = $request->validate([
+            'item_ids' => ['required', 'array', 'min:1'],
+            'item_ids.*' => ['required', 'integer', 'distinct'],
+        ]);
+        DB::transaction(function () use ($request, $workJob, $validated) {
+            $workJob = WorkJob::query()->lockForUpdate()->findOrFail($workJob->id);
+            abort_unless($this->recordAccess->canAccessWorkJob($request->user(), $workJob), 404);
+            abort_if(in_array($workJob->status->value, ['cancelled', 'no_show', 'completed'], true), 422, 'This work job is no longer open for quotation approval.');
+            if ($workJob->appointment) {
+                abort_unless($workJob->appointment->status === \App\Enums\AppointmentStatus::Completed, 422, 'Quotation approval is available after inspection.');
+            }
+            $quotation = $workJob->quotation()->lockForUpdate()->first()
+                ?? $workJob->appointment?->quotation()->lockForUpdate()->first();
+            abort_unless($quotation, 404);
+            app(\App\Services\Customer\CustomerQuotationApproval::class)->approve($quotation, $request->user(), $validated);
+        });
+        return $this->show($request, $workJob);
     }
 
     public function show(Request $request, WorkJob $workJob): JsonResponse

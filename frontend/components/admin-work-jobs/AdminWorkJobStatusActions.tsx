@@ -196,10 +196,10 @@ export default function AdminWorkJobStatusActions({
 }
 
 function nextWorkJobStatus(status: AdminWorkJobStatus) {
+  if (status === CustomerStatus.Rescheduled) return CustomerStatus.OnTheWay;
   if (
     status === CustomerStatus.Pending ||
-    status === CustomerStatus.Reopened ||
-    status === CustomerStatus.Rescheduled
+    status === CustomerStatus.Reopened
   ) {
     return CustomerStatus.Confirmed;
   }

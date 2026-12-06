@@ -221,17 +221,17 @@ it('returns 422 when required fields are missing', function () {
         ]);
 });
 
-it('rejects booking when morning slot is full', function () use ($validPayload) {
+it('allows more than five morning bookings', function () use ($validPayload) {
     $slotDate = now()->addDays(7)->format('Y-m-d');
 
-    // Arrange — fill the slot to capacity
+    // Existing requests do not impose a fixed booking count.
     Appointment::factory(5)->create([
         ...$validPayload(),
         'preferred_date' => $slotDate,
         'preferred_time' => 'morning',
     ]);
 
-    // Act — sixth booking attempt
+    // A sixth request is allowed.
     $response = $this->postJson('/api/v1/appointments', [
         ...$validPayload(),
         'preferred_date' => $slotDate,
@@ -239,25 +239,82 @@ it('rejects booking when morning slot is full', function () use ($validPayload) 
     ]);
 
     // Assert
-    $response->assertStatus(422)
-        ->assertJsonPath('message', "The morning slot on {$slotDate} is fully booked.");
+    $response->assertCreated();
 });
 
 
-it('shows a full morning and an available afternoon, and ignores cancelled appointments', function () use ($validPayload) {
+it('does not hide a period because it has five requests', function () use ($validPayload) {
     $date = now()->addDays(7)->format('Y-m-d');
+    User::factory(2)->create(['role' => 'staff']);
     Appointment::factory(5)->create([...$validPayload(), 'preferred_date' => $date, 'preferred_time' => 'morning', 'status' => 'pending']);
     Appointment::factory(5)->create([...$validPayload(), 'preferred_date' => $date, 'preferred_time' => 'afternoon', 'status' => 'cancelled']);
     $this->getJson("/api/v1/appointments/availability?date={$date}")
-        ->assertOk()->assertJsonPath('slots.morning', false)->assertJsonPath('slots.afternoon', true);
+        ->assertOk()->assertJsonPath('slots.morning', true)->assertJsonPath('slots.afternoon', true);
 });
 
-it('offers the following day when both slots are full', function () use ($validPayload) {
-    $date = now()->addDays(7)->format('Y-m-d');
-    foreach (['morning', 'afternoon'] as $time) {
-        Appointment::factory(5)->create([...$validPayload(), 'preferred_date' => $date, 'preferred_time' => $time, 'status' => 'pending']);
-    }
+it('offers the following day when both workers are busy all day', function () {
+    $date = now()->addDays(7)->toDateString();
+    $workers = User::factory(2)->create(['role' => 'staff']);
+    $appointment = Appointment::factory()->create([
+        'appointment_date' => $date, 'appointment_time_from' => '08:00',
+        'appointment_time_until' => '17:00', 'status' => 'pending',
+    ]);
+    $appointment->workers()->sync($workers->modelKeys());
     $this->getJson("/api/v1/appointments/availability?date={$date}")
-        ->assertOk()->assertJsonPath('next_available.date', now()->addDays(8)->format('Y-m-d'))
-        ->assertJsonPath('next_available.time', 'morning');
+        ->assertOk()->assertJsonPath('slots.morning', false)->assertJsonPath('slots.afternoon', false)
+        ->assertJsonPath('next_available.date', now()->addDays(8)->toDateString());
+});
+
+it('automatically assigns two available workers to a scheduled appointment', function () use ($validPayload) {
+    \Illuminate\Support\Facades\Mail::fake();
+    User::factory(3)->create(['role' => 'staff']);
+    $date = now()->addDays(3)->toDateString();
+
+    $response = $this->postJson('/api/v1/appointments', [
+        ...$validPayload(),
+        'email' => 'scheduled@example.com',
+        'appointment_date' => $date,
+        'appointment_time_from' => '09:00',
+        'appointment_time_until' => '10:00',
+    ])->assertCreated()->assertJsonCount(2, 'data.workers');
+
+    expect(Appointment::findOrFail($response->json('data.id'))->workers)->toHaveCount(2);
+});
+
+it('rejects automatic scheduling with fewer than two available workers', function () use ($validPayload) {
+    \Illuminate\Support\Facades\Mail::fake();
+    User::factory()->create(['role' => 'staff']);
+    $date = now()->addDays(3)->toDateString();
+
+    $this->postJson('/api/v1/appointments', [
+        ...$validPayload(),
+        'email' => 'scheduled@example.com',
+        'appointment_date' => $date,
+        'appointment_time_from' => '09:00',
+        'appointment_time_until' => '10:00',
+    ])->assertUnprocessable();
+
+    expect(Appointment::count())->toBe(0);
+    expect(app(\App\Services\WorkerService::class)->availableSlots($date, 60))->toBeEmpty();
+});
+
+it('books a short visit after five afternoon appointments when workers are free', function () use ($validPayload) {
+    \Illuminate\Support\Facades\Mail::fake();
+    $date = now()->addDays(7)->toDateString();
+    $workers = User::factory(2)->create(['role' => 'staff']);
+    $appointments = Appointment::factory(5)->create([
+        'preferred_date' => $date, 'preferred_time' => 'afternoon',
+        'appointment_date' => $date, 'appointment_time_from' => '13:00',
+        'appointment_time_until' => '14:00', 'status' => 'pending',
+    ]);
+    foreach ($appointments as $appointment) {
+        $appointment->workers()->sync($workers->modelKeys());
+    }
+    $this->postJson('/api/v1/appointments', [
+        ...$validPayload(),
+        'preferred_date' => $date, 'preferred_time' => 'afternoon',
+        'appointment_date' => $date, 'appointment_time_from' => '16:30',
+        'appointment_time_until' => '16:55', 'travel_duration_minutes' => 25,
+    ])->assertCreated()->assertJsonCount(2, 'data.workers')
+        ->assertJsonPath('data.appointment_time_until', '16:55');
 });

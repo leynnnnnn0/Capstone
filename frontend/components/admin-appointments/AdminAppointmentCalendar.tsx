@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -14,6 +14,8 @@ import {
   Clock,
   FileText,
   MapPin,
+  Maximize2,
+  Minimize2,
   Phone,
   Users,
 } from "lucide-react";
@@ -41,6 +43,7 @@ type AdminAppointmentCalendarProps = {
   defaultMode?: CalendarMode;
   lockedMode?: CalendarMode;
   fitToContainer?: boolean;
+  fillHeight?: boolean;
   compact?: boolean;
   colorByStatus?: boolean;
 };
@@ -85,9 +88,16 @@ export default function AdminAppointmentCalendar({
   defaultMode = "appointments",
   lockedMode,
   fitToContainer = false,
+  fillHeight = false,
   compact = false,
   colorByStatus = false,
 }: AdminAppointmentCalendarProps) {
+  const calendarRef = useRef<FullCalendar>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [rowHeights, setRowHeights] = useState<Record<string, number>>({});
+  const rowDrag = useRef<{ time: string; y: number; height: number } | null>(null);
+  const [columnWidths, setColumnWidths] = useState<Record<string, number>>({});
+  const columnDrag = useRef<{ x: number; index: number; dates: string[]; widths: number[]; total: number } | null>(null);
   const [mode, setMode] = useState<CalendarMode>(defaultMode);
   const [isMobile, setIsMobile] = useState(false);
   const activeMode = lockedMode ?? mode;
@@ -102,6 +112,25 @@ export default function AdminAppointmentCalendar({
 
     return () => mediaQuery.removeEventListener("change", updateMobileLayout);
   }, []);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !selectedRecord) setIsFullscreen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isFullscreen, selectedRecord]);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => calendarRef.current?.getApi().updateSize());
+    return () => cancelAnimationFrame(frame);
+  }, [isFullscreen, columnWidths, rowHeights]);
 
   const scheduledAppointments = useMemo(
     () => appointments.filter((appointment) => appointment.appointment_date && appointment.appointment_time_from && appointment.appointment_time_until),
@@ -144,7 +173,7 @@ export default function AdminAppointmentCalendar({
   const selectedWorkJob = selectedRecord?.kind === "work_job"
     ? workJobs.find((workJob) => workJob.id === selectedRecord.id) ?? null
     : null;
-  const calendarMinWidth = isMobile || fitToContainer
+  const calendarMinWidth = isFullscreen || isMobile || fitToContainer
     ? "100%"
     : activeMode === "workers"
       ? Math.max(760, 7 * Math.max(maxConcurrentWorkerEvents(scheduledItems), 1) * 104)
@@ -160,7 +189,10 @@ export default function AdminAppointmentCalendar({
 
   return (
     <>
-      <div className="flex h-full flex-col gap-3">
+      <div className={isFullscreen
+        ? "fixed inset-0 z-40 flex h-dvh min-w-0 max-w-full flex-col gap-3 overflow-x-hidden overflow-y-auto bg-background p-3 sm:p-6"
+        : "flex h-full flex-col gap-3"}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
         {!lockedMode && (
           <div className="flex items-center gap-2">
             <div className="inline-flex gap-1 rounded-lg border bg-muted p-1">
@@ -177,9 +209,31 @@ export default function AdminAppointmentCalendar({
           </div>
         )}
 
-        <div className={`flex-1 ${fitToContainer ? "overflow-hidden" : "overflow-auto"} rounded-xl border bg-card p-2 shadow-sm sm:p-3 ${fcClasses}`}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="ml-auto shrink-0 gap-2"
+            aria-pressed={isFullscreen}
+            onClick={() => setIsFullscreen((current) => !current)}
+          >
+            {isFullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+            {isFullscreen ? "Exit full screen" : "Full screen"}
+          </Button>
+        </div>
+
+        <div className={`min-h-0 min-w-0 flex-1 ${isFullscreen || fillHeight || fitToContainer ? "overflow-hidden" : "overflow-auto"} rounded-xl border bg-card p-2 shadow-sm sm:p-3 ${fcClasses}`}>
           <style>{`
             .fc .fc-timegrid-slot { height: ${compact ? "1.45rem" : "1.7rem"} !important; }
+            .fc .fc-timegrid-slot-label { position: relative; }
+            ${Object.entries(rowHeights).map(([time, height]) => `.fc .fc-timegrid-slot[data-time="${time}"] { height: ${height}px !important; }`).join("\n")}
+            .fc .fc-col-header-cell { position: relative; }
+            .fc .fc-col-header-cell:last-child [role="separator"] { display: none; }
+            ${Object.entries(columnWidths).map(([date, width]) => `
+              .fc .fc-col-header-cell[data-date="${date}"],
+              .fc .fc-timegrid-col[data-date="${date}"],
+              .fc .fc-daygrid-day[data-date="${date}"] { width: ${width}% !important; }
+            `).join("\n")}
             .fc .fc-toolbar.fc-header-toolbar {
               align-items: center;
               display: grid;
@@ -219,8 +273,9 @@ export default function AdminAppointmentCalendar({
               .fc .fc-toolbar-title { font-size: 1.125rem !important; }
             }
           `}</style>
-          <div style={{ minWidth: calendarMinWidth }}>
+          <div className={isFullscreen || fillHeight ? "h-full w-full min-w-0" : undefined} style={{ minWidth: calendarMinWidth }}>
             <FullCalendar
+              ref={calendarRef}
               key={`${activeMode}-${isMobile ? "list" : "calendar"}`}
               plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
               initialView={isMobile ? "listWeek" : "timeGridWeek"}
@@ -230,6 +285,57 @@ export default function AdminAppointmentCalendar({
                 center: "title",
                 right: isMobile ? "" : "dayGridMonth,timeGridWeek,timeGridDay,listWeek",
               }}
+              datesSet={() => setColumnWidths({})}
+              dayHeaderContent={(info) => (
+                <div className="px-2">
+                  {info.text}
+                  {info.view.type !== "timeGridDay" && (
+                    <span
+                      role="separator"
+                      aria-label={`Resize ${info.text} column`}
+                      aria-orientation="vertical"
+                      tabIndex={0}
+                      title="Drag to resize column"
+                      className="absolute inset-y-0 right-0 z-10 w-2 cursor-col-resize touch-none select-none border-r-2 border-transparent hover:border-primary focus:border-primary focus:outline-none"
+                      onPointerDown={(event) => {
+                        const header = event.currentTarget.closest("th");
+                        const cells = Array.from(header?.parentElement?.querySelectorAll<HTMLElement>(".fc-col-header-cell") ?? []);
+                        const index = cells.indexOf(header as HTMLElement);
+                        if (index < 0 || index === cells.length - 1) return;
+                        event.preventDefault();
+                        const widths = cells.map((cell) => cell.getBoundingClientRect().width);
+                        columnDrag.current = { x: event.clientX, index, dates: cells.map((cell) => cell.dataset.date!), widths, total: widths.reduce((sum, width) => sum + width, 0) };
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                      }}
+                      onPointerMove={(event) => {
+                        const drag = columnDrag.current;
+                        if (!drag) return;
+                        const minimum = Math.min(70, (drag.widths[drag.index] + drag.widths[drag.index + 1]) / 3);
+                        const delta = Math.max(minimum - drag.widths[drag.index], Math.min(event.clientX - drag.x, drag.widths[drag.index + 1] - minimum));
+                        setColumnWidths(Object.fromEntries(drag.dates.map((date, index) => [date,
+                          (drag.widths[index] + (index === drag.index ? delta : index === drag.index + 1 ? -delta : 0)) / drag.total * 100,
+                        ])));
+                      }}
+                      onPointerUp={() => { columnDrag.current = null; }}
+                      onPointerCancel={() => { columnDrag.current = null; }}
+                      onLostPointerCapture={() => { columnDrag.current = null; }}
+                      onKeyDown={(event) => {
+                        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                        const header = event.currentTarget.closest("th");
+                        const cells = Array.from(header?.parentElement?.querySelectorAll<HTMLElement>(".fc-col-header-cell") ?? []);
+                        const index = cells.indexOf(header as HTMLElement);
+                        if (index < 0 || index === cells.length - 1) return;
+                        event.preventDefault();
+                        const widths = cells.map((cell) => cell.getBoundingClientRect().width);
+                        const total = widths.reduce((sum, width) => sum + width, 0);
+                        const minimum = Math.min(70, (widths[index] + widths[index + 1]) / 3);
+                        const delta = Math.max(minimum - widths[index], Math.min(event.key === "ArrowRight" ? 15 : -15, widths[index + 1] - minimum));
+                        setColumnWidths(Object.fromEntries(cells.map((cell, position) => [cell.dataset.date!, (widths[position] + (position === index ? delta : position === index + 1 ? -delta : 0)) / total * 100])));
+                      }}
+                    />
+                  )}
+                </div>
+              )}
               buttonText={{ today: "Today", month: "Month", week: "Week", day: "Day", list: "List" }}
               events={activeMode === "appointments" ? appointmentEvents : activeMode === "work_jobs" ? workJobEvents : workerEvents}
               eventContent={(info) => {
@@ -241,14 +347,55 @@ export default function AdminAppointmentCalendar({
               slotMinTime={slotRange.min}
               slotMaxTime={slotRange.max}
               slotDuration="01:00:00"
+              slotLabelContent={(info) => {
+                const time = `${String(info.date.getHours()).padStart(2, "0")}:${String(info.date.getMinutes()).padStart(2, "0")}:00`;
+                return (
+                  <>
+                    {info.text}
+                    <span
+                      role="separator"
+                      aria-label={`Resize ${info.text} row`}
+                      aria-orientation="horizontal"
+                      tabIndex={0}
+                      title="Drag to resize this time row"
+                      className="absolute inset-x-0 bottom-0 z-10 h-2 cursor-row-resize touch-none select-none border-b-2 border-transparent hover:border-primary focus:border-primary focus:outline-none"
+                      onPointerDown={(event) => {
+                        event.preventDefault();
+                        rowDrag.current = { time, y: event.clientY, height: event.currentTarget.closest("td")!.getBoundingClientRect().height };
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                      }}
+                      onPointerMove={(event) => {
+                        const drag = rowDrag.current;
+                        if (!drag) return;
+                        const height = Math.max(28, Math.min(400, drag.height + event.clientY - drag.y));
+                        setRowHeights((current) => ({ ...current, [drag.time]: height }));
+                      }}
+                      onPointerUp={() => { rowDrag.current = null; }}
+                      onPointerCancel={() => { rowDrag.current = null; }}
+                      onLostPointerCapture={() => { rowDrag.current = null; }}
+                      onDoubleClick={() => setRowHeights((current) => {
+                        const next = { ...current };
+                        delete next[time];
+                        return next;
+                      })}
+                      onKeyDown={(event) => {
+                        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+                        event.preventDefault();
+                        const height = event.currentTarget.closest("td")!.getBoundingClientRect().height;
+                        setRowHeights((current) => ({ ...current, [time]: Math.max(28, Math.min(400, height + (event.key === "ArrowDown" ? 15 : -15))) }));
+                      }}
+                    />
+                  </>
+                );
+              }}
               eventMinHeight={24}
               eventShortHeight={20}
-              height="auto"
+              height={isFullscreen || fillHeight ? "100%" : "auto"}
               nowIndicator
               allDaySlot={false}
               dayMaxEvents={false}
               slotEventOverlap={activeMode === "workers" ? false : true}
-              expandRows={false}
+              expandRows={isFullscreen || fillHeight}
             />
           </div>
         </div>
@@ -762,7 +909,10 @@ function GroupedEventBlock<T>({
 
   if (group.length > 1) {
     return (
-      <div className="flex h-full w-full flex-col gap-1 overflow-y-auto rounded-lg border bg-background/80 p-1.5">
+      <div
+        className="grid h-full w-full min-w-0 gap-1 overflow-hidden"
+        style={{ gridTemplateColumns: `repeat(${group.length}, minmax(0, 1fr))` }}
+      >
         {group.map((item) => {
           const itemColor = statusColors[getStatus(item)] ?? statusColors.pending;
 
@@ -774,10 +924,13 @@ function GroupedEventBlock<T>({
                 event.stopPropagation();
                 onSelect(getId(item));
               }}
-              className={`min-h-8 rounded-md border-l-4 px-1.5 py-1 text-left ${itemColor.bg} ${itemColor.border} ${itemColor.text}`}
+              className={`min-w-0 overflow-hidden rounded-md border-l-4 px-1.5 py-1 text-left ${itemColor.bg} ${itemColor.border} ${itemColor.text}`}
             >
               <p className="truncate text-[11px] font-bold leading-tight">{getNumber(item)}</p>
               <p className="truncate text-[10px] leading-tight opacity-80">{getName(item)}</p>
+              <p className="truncate text-[10px] leading-tight opacity-70">
+                {formatAdminTime(timeFrom)} - {formatAdminTime(timeUntil)}
+              </p>
             </button>
           );
         })}

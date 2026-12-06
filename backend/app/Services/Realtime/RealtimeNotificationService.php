@@ -39,10 +39,20 @@ class RealtimeNotificationService
         $customer = $this->customerUser($appointment);
 
         if ($staff->isNotEmpty()) {
-            $this->notify($this->withoutActor($staff, $actor), $payload);
+            $staffPayload = $payload;
+            if ($action === 'booked' || ($action === 'confirmed' && ($actor === null || $actor->isCustomer()))) {
+                $staffPayload['title'] = 'Appointment booked by customer';
+                $staffPayload['message'] = "{$appointment->full_name} booked an appointment.";
+            } elseif ($action === 'confirmed') {
+                $staffPayload['title'] = 'Appointment scheduled';
+                $staffPayload['message'] = "The appointment for {$appointment->full_name} has been scheduled.";
+            }
+            $this->notify($this->withoutActor($staff, $actor), $staffPayload);
         }
 
-        if ($customer && $this->shouldNotifyCustomer($actor)) {
+        $isPendingBooking = $action === 'booked'
+            && $appointment->status === \App\Enums\AppointmentStatus::Pending;
+        if ($customer && ! $isPendingBooking && $this->shouldNotifyCustomer($actor)) {
             $this->notify(collect([$customer]), [
                 ...$payload,
                 'href' => "/account/appointments/{$appointment->id}",

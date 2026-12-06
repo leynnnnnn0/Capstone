@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Customer;
 
 use App\Enums\AppointmentStatus;
 use App\Events\AppointmentUpdated;
-use App\Events\QuotationChanged;
-use App\Events\QuotationSignatureInvalidated;
 use App\Exceptions\InvalidStatusTransitionException;
 use App\Exceptions\SlotFullException;
 use App\Http\Controllers\Controller;
@@ -103,43 +101,14 @@ class CustomerAppointmentController extends Controller
             $appointment = Appointment::query()->lockForUpdate()->findOrFail($appointment->id);
             abort_unless($this->recordAccess->canAccessAppointment($customer, $appointment), 404);
             abort_if(
-                $appointment->status !== AppointmentStatus::Completed || $appointment->workJob()->exists(),
+                $appointment->status !== AppointmentStatus::Completed
+                    || $appointment->workJob()->whereIn('status', ['cancelled', 'no_show', 'completed'])->exists(),
                 422,
-                'Quotations can be approved after inspection and before a work job is created.'
+                'Quotations can be approved after inspection while the work job is still open.'
             );
 
             $quotation = $appointment->quotation()->lockForUpdate()->firstOrFail();
-            abort_if($quotation->expires_at?->lt(today()), 422, 'This quotation has expired.');
-
-            $items = $quotation->quotation_items()->orderBy('id')->lockForUpdate()->get();
-            $reviewedIds = collect($validated['item_ids'])->map(fn ($id) => (int) $id)->sort()->values()->all();
-
-            abort_if(
-                $items->modelKeys() !== $reviewedIds
-                    || $items->contains(fn ($item) => ! in_array($item->status, ['for_acceptance', 'approved'], true)),
-                409,
-                'The quotation has changed. Review the latest items before approving.'
-            );
-
-            $pending = $items->where('status', 'for_acceptance');
-            if ($pending->isEmpty()) {
-                return;
-            }
-
-            foreach ($pending as $item) {
-                $item->update(['status' => 'approved']);
-            }
-
-            $reason = 'Quotation approval changed. Please review and sign again.';
-            $invalidated = $quotation->invalidateSignature($reason);
-
-            DB::afterCommit(function () use ($quotation, $customer, $invalidated, $reason) {
-                $quotation->load(['appointment', 'quotation_items.options']);
-                if ($invalidated) {
-                    QuotationSignatureInvalidated::dispatch($quotation, $reason, $customer);
-                }
-                QuotationChanged::dispatch($quotation, 'item_approved', 'Customer approved the quotation.', $customer);
-            });
+            app(\App\Services\Customer\CustomerQuotationApproval::class)->approve($quotation, $customer, $validated);
         });
 
         return $this->show($request, $appointment);
@@ -158,9 +127,7 @@ class CustomerAppointmentController extends Controller
         $appointment = DB::transaction(function () use ($appointment, $request) {
             $validated = $request->validated();
 
-            if (($validated['preferred_date'] ?? $appointment->preferred_date) !== $appointment->preferred_date || ($validated['preferred_time'] ?? $appointment->preferred_time) !== $appointment->preferred_time) {
-                app(\App\Services\AppointmentAvailability::class)->lockAndEnsure($validated['preferred_date'], $validated['preferred_time'], $appointment->id);
-            }
+            app(\App\Services\AppointmentAvailability::class)->lock($validated['appointment_date']);
             $start = CarbonImmutable::createFromFormat('Y-m-d H:i', "{$validated['appointment_date']} {$validated['appointment_time_from']}", 'Asia/Manila');
             $until = $start->addMinutes(WorkerService::roundedDuration((int) $validated['travel_duration_minutes']))->format('H:i');
             $workers = app(WorkerService::class)->getAvailable(
@@ -169,14 +136,14 @@ class CustomerAppointmentController extends Controller
                 $until,
                 $appointment->id,
             );
-            if ($workers->isEmpty()) {
+            if ($workers->count() < WorkerService::APPOINTMENT_WORKER_COUNT) {
                 throw new SlotFullException('That appointment time is no longer available. Please choose another slot.');
             }
             $appointment->update([
                 ...Arr::except($validated, ['items', 'travel_duration_minutes']),
                 'appointment_time_until' => $until,
             ]);
-            $appointment->workers()->sync([$workers->first()->id]);
+            $appointment->workers()->sync($workers->take(WorkerService::APPOINTMENT_WORKER_COUNT)->modelKeys());
 
             if (!empty($validated['items'])) {
                 if ($appointment->quotation) {
@@ -240,7 +207,7 @@ class CustomerAppointmentController extends Controller
                 'message' => 'Appointment rescheduled.',
                 'data' => new AppointmentResource($appointment),
             ]);
-        } catch (InvalidStatusTransitionException $e) {
+        } catch (InvalidStatusTransitionException|SlotFullException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
     }

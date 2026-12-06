@@ -53,7 +53,8 @@ class Appointment extends Model implements AuditableContract
 
     public function customerChangeCutoffPassed(): bool
     {
-        return $this->appointment_date !== null
+        return $this->status !== AppointmentStatus::Pending
+            && $this->appointment_date !== null
             && $this->appointment_date <= now('Asia/Manila')->toDateString();
     }
 

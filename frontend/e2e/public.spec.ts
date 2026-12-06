@@ -251,3 +251,72 @@ test("stale auth cookies do not block the staff login page", async ({ context, p
 
   await expect(page.getByRole("heading", { name: /sign in to manage sog/i })).toBeVisible();
 });
+
+test("successful booking resets the address and preferred time fields", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-05T00:00:00Z") });
+  await page.route("https://maps.googleapis.com/**", (route) => route.abort());
+  await page.route("**/api/v1/appointments/availability?**", (route) => {
+    const date = new URL(route.request().url()).searchParams.get("date");
+    return route.fulfill({ json: {
+      date,
+      duration_minutes: 60,
+      slots: [{ start_time: "13:00", end_time: "14:00", available_workers: 2 }],
+      next_available: { start_time: "13:00", end_time: "14:00", available_workers: 2 },
+    } });
+  });
+  await page.route("**/api/v1/appointments", (route) => route.fulfill({
+    status: 201,
+    json: { message: "Appointment successfully created.", data: { id: 1 } },
+  }));
+
+  await page.goto("/");
+  const form = page.locator("#booking form");
+  await form.locator("#first_name").fill("Mara");
+  await form.locator("#last_name").fill("Santos");
+  await form.locator("#phone_number").fill("9123456789");
+  await form.locator("#email").fill("mara@example.com");
+  await form.getByPlaceholder("Enter your address...").fill("Prinza Street, General Trias, Cavite");
+  await form.locator("#preferred_time").click();
+  await page.getByRole("option", { name: "1:00 PM – 2:00 PM", exact: true }).click();
+  await form.locator("#consent").click();
+  await form.locator("#privacy-acknowledgement").click();
+  await form.getByRole("button", { name: "Book Free Inspection", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm Booking", exact: true }).click();
+
+  await expect(page.getByText("Appointment booked successfully. We will contact you soon.")).toBeVisible();
+  await expect(form.getByPlaceholder("Enter your address...")).toHaveValue("");
+  await expect(form.locator("#preferred_time")).toHaveText("Select time");
+  await expect(form.locator("#first_name")).toHaveValue("");
+  await expect(form.locator("#email")).toHaveValue("");
+  await expect(form.locator("#consent")).not.toBeChecked();
+  await expect(form.locator("#privacy-acknowledgement")).not.toBeChecked();
+});
+
+test("fully booked dates are disabled and the next available date is selected", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-05T02:00:00Z") });
+  await page.route("https://maps.googleapis.com/**", (route) => route.abort());
+  await page.route("**/api/v1/appointments/availability?**", (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const slot = { start_time: "08:00", end_time: "09:00", available_workers: 2 };
+    if (params.has("month")) {
+      return route.fulfill({ json: { month: params.get("month"), duration_minutes: 60, disabled_dates: ["2026-12-05"] } });
+    }
+    const date = params.get("date");
+    return route.fulfill({ json: {
+      date,
+      duration_minutes: 60,
+      slots: date === "2026-12-05" ? [] : [slot],
+      next_available: date === "2026-12-05" ? null : slot,
+      next_available_date: date === "2026-12-05" ? { date: "2026-12-06", ...slot } : null,
+    } });
+  });
+
+  await page.goto("/");
+  const form = page.locator("#booking form");
+  await expect(form.locator("#preferred_date")).toHaveText("December 6th, 2026");
+  await form.locator("#preferred_date").click();
+  await expect(page.getByRole("button", { name: /Today, Saturday, December 5th, 2026/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Sunday, December 6th, 2026/ })).toBeEnabled();
+  await expect(page.getByText("No available times on this date. Please choose another date.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Next available date:/ })).toHaveCount(0);
+});

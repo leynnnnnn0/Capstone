@@ -1,3 +1,4 @@
+import { normalizeTimeInput } from "@/lib/schemas/validation";
 import { api } from "@/lib/api";
 import type {
   AdminAppointment,
@@ -53,8 +54,8 @@ export function fetchWorkers() {
 export function fetchAvailableWorkers(payload: SchedulePayload & { appointment_id?: number; work_job_id?: number }) {
   const params = new URLSearchParams({
     appointment_date: payload.appointment_date,
-    appointment_time_from: payload.appointment_time_from,
-    appointment_time_until: payload.appointment_time_until,
+    appointment_time_from: normalizeTimeInput(payload.appointment_time_from),
+    appointment_time_until: normalizeTimeInput(payload.appointment_time_until),
   });
 
   if (payload.appointment_id) params.set("appointment_id", String(payload.appointment_id));

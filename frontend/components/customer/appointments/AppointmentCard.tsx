@@ -7,6 +7,7 @@ import { customerRecordSurfaceClass } from "@/components/customer/shared/custome
 import CustomerStatusBadge from "@/components/customer/shared/CustomerStatusBadge";
 import {
   formatCustomerDate,
+  formatCustomerSchedule,
   quotationTotal,
   formatPeso,
 } from "@/features/customer/customer-utils";
@@ -34,7 +35,9 @@ export default function AppointmentCard({ appointment }: { appointment: Customer
       <div className="space-y-2.5 text-sm text-[#40546a]">
         <p className="flex items-center gap-2">
           <CalendarDays className="size-4 text-[#608db9]" />
-          {formatCustomerDate(appointment.preferred_date)} · {appointment.preferred_time}
+          {appointment.appointment_date && appointment.appointment_time_from
+            ? formatCustomerSchedule(appointment.appointment_date, appointment.appointment_time_from, appointment.appointment_time_until)
+            : `${formatCustomerDate(appointment.preferred_date)} · ${appointment.preferred_time}`}
         </p>
         <p className="flex items-start gap-2">
           <MapPin className="mt-0.5 size-4 shrink-0 text-[#608db9]" />

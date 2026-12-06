@@ -57,7 +57,7 @@ const quotation = {
   created_at: "2026-05-23T02:00:00.000000Z",
 };
 
-const appointment = {
+export const appointment = {
   id: 1,
   appointment_number: "APT-000001-20260523",
   first_name: "Nathaniel",
@@ -217,7 +217,7 @@ const paymentSummary = {
   payment_not_required: false,
 };
 
-const workJob = {
+export const workJob = {
   id: 1,
   work_job_number: "WJ-000001-20260523",
   appointment_id: 1,

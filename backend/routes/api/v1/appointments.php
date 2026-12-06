@@ -21,6 +21,7 @@ Route::prefix('appointments')->group(function () {
 
     Route::middleware(['auth:sanctum', 'account.role:owner,staff'])->group(function () {
         Route::get('/', [AppointmentController::class, 'index']);
+        Route::get('{appointment}/available-slots', [\App\Http\Controllers\Appointments\AppointmentAvailabilityController::class, 'forAssignedStaff']);
         Route::get('{appointment}', [AppointmentController::class, 'show']);
         Route::put('{appointment}', [AppointmentController::class, 'update']);
         Route::patch('{appointment}/confirm', ConfirmAppointmentController::class);

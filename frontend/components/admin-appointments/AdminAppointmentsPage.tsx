@@ -39,7 +39,6 @@ import {
 import { fetchAdminAppointments } from "@/features/admin-appointments/admin-appointment-api";
 import { hasRole } from "@/features/auth/current-user-api";
 import {
-  adminServiceOptions,
   adminStatusOptions,
   formatAdminDate,
 } from "@/features/admin-appointments/admin-appointment-utils";
@@ -63,7 +62,6 @@ export default function AdminAppointmentsPage() {
     () => ({
       search: searchParams.get("search") ?? "",
       status: searchParams.get("status") ?? "all",
-      service_type: searchParams.get("service_type") ?? "all",
       date_from: searchParams.get("date_from") ?? "",
       date_to: searchParams.get("date_to") ?? "",
       page: searchParams.get("page") ?? "1",
@@ -96,6 +94,7 @@ export default function AdminAppointmentsPage() {
     if (search.trim() !== debouncedSearch) return;
     if (debouncedSearch === filters.search) return;
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("service_type");
     params.delete("returnTo");
     params.delete("page");
     if (debouncedSearch) params.set("search", debouncedSearch);
@@ -107,6 +106,7 @@ export default function AdminAppointmentsPage() {
   function applyFilter(next: Record<string, string>, options: { resetPage?: boolean } = {}) {
     const cleanNext = normalizeDateRange(filters, next);
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("service_type");
     params.delete("returnTo");
     Object.entries(cleanNext).forEach(([key, value]) => {
       if (!value || value === "all") params.delete(key);
@@ -124,7 +124,7 @@ export default function AdminAppointmentsPage() {
   const appointments = response?.data ?? [];
   const meta = response?.meta;
   const total = response?.meta?.total ?? appointments.length;
-  const activeFilters = Boolean(filters.search || filters.status !== "all" || filters.service_type !== "all" || filters.date_from || filters.date_to);
+  const activeFilters = Boolean(filters.search || filters.status !== "all" || filters.date_from || filters.date_to);
   const isWorker = hasRole(user, "staff");
 
   return (
@@ -236,18 +236,12 @@ export default function AdminAppointmentsPage() {
           </div>
         </div>
         {filtersOpen && (
-          <div className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-4">
+          <div className="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-3">
             <FilterSelect
               label="Status"
               value={filters.status}
               options={adminStatusOptions}
               onChange={(value) => applyFilter({ status: value })}
-            />
-            <FilterSelect
-              label="Service"
-              value={filters.service_type}
-              options={adminServiceOptions}
-              onChange={(value) => applyFilter({ service_type: value })}
             />
             <FilterDate
               label="Date From"

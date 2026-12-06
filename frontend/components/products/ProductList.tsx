@@ -55,8 +55,7 @@ export default function ProductList() {
       category_id: searchParams.get("category_id") ?? "all",
       unit: searchParams.get("unit") ?? "all",
       has_3d_model: searchParams.get("has_3d_model") ?? "all",
-      has_warranty: searchParams.get("has_warranty") ?? "all",
-      sort: searchParams.get("sort") ?? "newest",
+      sort: "newest",
       per_page: String(ITEMS_PER_PAGE),
       page: searchParams.get("page") ?? "1",
     }),
@@ -68,9 +67,7 @@ export default function ProductList() {
     filters.is_active !== "all" ||
     filters.category_id !== "all" ||
     filters.unit !== "all" ||
-    filters.has_3d_model !== "all" ||
-    filters.has_warranty !== "all" ||
-    filters.sort !== "newest",
+    filters.has_3d_model !== "all",
   );
 
   useEffect(() => {
@@ -94,6 +91,8 @@ export default function ProductList() {
     if (search.trim() !== debouncedSearch) return;
     if (debouncedSearch === filters.search) return;
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("has_warranty");
+    params.delete("sort");
     if (debouncedSearch) params.set("search", debouncedSearch);
     else params.delete("search");
     params.delete("page");
@@ -127,7 +126,9 @@ export default function ProductList() {
 
   function setFilter(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString());
-    if (value === "all" || (key === "sort" && value === "newest")) params.delete(key);
+    params.delete("has_warranty");
+    params.delete("sort");
+    if (value === "all") params.delete(key);
     else params.set(key, value);
     params.delete("page");
     router.replace(`/dashboard/products${params.toString() ? `?${params.toString()}` : ""}`);
@@ -140,6 +141,8 @@ export default function ProductList() {
 
   function setPage(page: number) {
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("has_warranty");
+    params.delete("sort");
     if (page <= 1) params.delete("page");
     else params.set("page", String(page));
     router.replace(`/dashboard/products${params.toString() ? `?${params.toString()}` : ""}`);
@@ -196,8 +199,6 @@ export default function ProductList() {
               <ProductFilter label="Category" value={filters.category_id} onChange={(value) => setFilter("category_id", value)} options={[["all", "All categories"], ...categories.map((category) => [String(category.id), category.name] as [string, string])]} />
               <ProductFilter label="Unit" value={filters.unit} onChange={(value) => setFilter("unit", value)} options={[["all", "All units"], ["sqm", "Square meter"], ["sqft", "Square foot"], ["meter", "Meter"], ["piece", "Piece"], ["set", "Set"]]} />
               <ProductFilter label="3D model" value={filters.has_3d_model} onChange={(value) => setFilter("has_3d_model", value)} options={[["all", "Any"], ["true", "With 3D model"], ["false", "Without 3D model"]]} />
-              <ProductFilter label="Warranty" value={filters.has_warranty} onChange={(value) => setFilter("has_warranty", value)} options={[["all", "Any"], ["true", "With warranty"], ["false", "Without warranty"]]} />
-              <ProductFilter label="Sort by" value={filters.sort} onChange={(value) => setFilter("sort", value)} options={[["newest", "Newest first"], ["oldest", "Oldest first"], ["name_asc", "Name A–Z"], ["price_asc", "Price: low to high"], ["price_desc", "Price: high to low"]]} />
             </div>
           )}
       </section>

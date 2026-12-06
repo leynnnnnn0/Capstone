@@ -19,9 +19,6 @@ import {
   CircleDollarSign,
   ClipboardList,
   Clock3,
-  CreditCard,
-  Package,
-  ReceiptText,
   TriangleAlert,
   Wrench,
 } from "lucide-react";
@@ -201,59 +198,6 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
 
       </section>
 
-      <DashboardSectionHeading title="Current operations" description="See what’s scheduled and which jobs are in progress." />
-
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <Card>
-          <DashboardPanelHeading title="Upcoming Appointments" description="Next confirmed schedules." icon={CalendarCheck} />
-          <CardContent className="space-y-2.5">
-            {metrics.upcomingAppointments.length ? metrics.upcomingAppointments.map((appointment) => (
-              <CompactSchedule key={appointment.id} title={appointment.full_name} code={appointment.appointment_number} date={formatAdminDate(appointment.appointment_date)} />
-            )) : (
-              <p className="text-sm text-muted-foreground">No confirmed appointments coming up.</p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <DashboardPanelHeading title="Active Work Jobs" description="Installations and field work in motion." icon={Wrench} />
-          <CardContent className="space-y-2.5">
-            {metrics.activeWorkJobs.length ? metrics.activeWorkJobs.map((job) => (
-              <CompactSchedule key={job.id} title={job.full_name} code={job.work_job_number} date={formatAdminDate(job.scheduled_date)} />
-            )) : (
-              <p className="text-sm text-muted-foreground">No work jobs in progress.</p>
-            )}
-          </CardContent>
-        </Card>
-
-      </div>
-
-      <DashboardSectionHeading title="Business performance" description="Collections, workload, and customer demand." />
-      <section aria-label="Collections totals" className="grid gap-3 sm:grid-cols-3">
-        <MetricCard
-          title="Collected Revenue"
-          value={peso(metrics.collectedRevenue)}
-          description="settled customer revenue"
-          icon={CircleDollarSign}
-          tooltip="Paid records from PayPal, cash, bank transfers, and additional charges."
-        />
-        <MetricCard
-          title="Paid Payments"
-          value={metrics.paidPayments.toString()}
-          description="completed collections"
-          icon={CreditCard}
-          tooltip="Payments currently marked as paid."
-        />
-        <MetricCard
-          title="Additional Charges"
-          value={peso(metrics.additionalChargesPaid)}
-          description="settled add-on charges"
-          icon={ReceiptText}
-          tooltip="Additional charges that have been paid."
-        />
-      </section>
-
-      <div className="grid gap-4 xl:grid-cols-2">
         <Card>
           <DashboardPanelHeading
             title="Staff Load"
@@ -275,32 +219,34 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
           </CardContent>
         </Card>
 
+      <DashboardSectionHeading title="Current operations" description="See what’s scheduled and which jobs are in progress." />
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Card>
-          <DashboardPanelHeading
-            title="Top Work Job Products"
-            description="Products appearing most often in customer work jobs."
-            icon={Package}
-          />
-          <CardContent>
-            <div className="space-y-2.5">
-              {metrics.topProducts.length ? metrics.topProducts.map((item, index) => (
-                <div key={item.name} className="flex items-center justify-between border-b px-1 py-3 last:border-0">
-                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-                    <span className="w-5 shrink-0 text-xs tabular-nums text-muted-foreground">{index + 1}.</span>
-                    <div>
-                      <p className="truncate text-xs font-medium sm:text-sm">{item.name}</p>
-                      <p className="text-xs text-muted-foreground">{item.count} work job item{item.count === 1 ? "" : "s"}</p>
-                    </div>
-                  </div>
-                  <Package className="size-4 text-muted-foreground" />
-                </div>
-              )) : (
-                <p className="text-sm text-muted-foreground">No work job quotation items yet.</p>
-              )}
-            </div>
+          <DashboardPanelHeading title="Upcoming Appointments" description="Next confirmed schedules." icon={CalendarCheck} />
+          <CardContent className="space-y-2.5">
+            {metrics.upcomingAppointments.length ? metrics.upcomingAppointments.map((appointment) => (
+              <CompactSchedule href={`/dashboard/appointments/${appointment.id}`} key={appointment.id} title={appointment.full_name} code={appointment.appointment_number} date={formatAdminDate(appointment.appointment_date)} />
+            )) : (
+              <p className="text-sm text-muted-foreground">No confirmed appointments coming up.</p>
+            )}
           </CardContent>
         </Card>
+
+        <Card>
+          <DashboardPanelHeading title="Active Work Jobs" description="Work jobs that are not yet completed." icon={Wrench} />
+          <CardContent className="space-y-2.5">
+            {metrics.activeWorkJobs.length ? metrics.activeWorkJobs.map((job) => (
+              <CompactSchedule href={`/dashboard/work-jobs/${job.id}`} key={job.id} title={job.full_name} code={job.work_job_number} date={formatAdminDate(job.scheduled_date)} />
+            )) : (
+              <p className="text-sm text-muted-foreground">No active work jobs.</p>
+            )}
+          </CardContent>
+        </Card>
+
       </div>
+
+
 
     
     </div>
@@ -464,6 +410,7 @@ function MetricCard({
           value={value}
           icon={Icon}
           tone={featured ? "blue" : undefined}
+          style={featured ? { backgroundColor: "#f16f1b", backgroundImage: "none", borderColor: "#d75c10" } : undefined}
           description={description}
         />
       </TooltipTrigger>
@@ -472,20 +419,20 @@ function MetricCard({
   );
 }
 
-function CompactSchedule({ title, code, date }: { title: string; code: string; date: string }) {
+function CompactSchedule({ title, code, date, href }: { title: string; code: string; date: string; href: string }) {
   return (
-    <div className="border-b px-1 py-3 last:border-0">
+    <Link href={href} className="block rounded-md border-b px-1 py-3 transition-colors last:border-0 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <p className="truncate text-xs font-medium sm:text-sm">{title}</p>
       <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground sm:text-xs">
         <span>{code}</span>
         <span>{date}</span>
       </div>
-    </div>
+    </Link>
   );
 }
 
 function buildMetrics(appointments: AdminAppointment[], workJobs: AdminWorkJob[], payments: AdminPayment[]) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const paidPayments = payments.filter((payment) => payment.status === "paid");
   const additionalChargePayments = paidPayments.filter((payment) => payment.type === "additional_charge");
   const allWorkJobItems = workJobs.flatMap((workJob) => workJob.quotation?.items ?? []);
@@ -504,13 +451,12 @@ function buildMetrics(appointments: AdminAppointment[], workJobs: AdminWorkJob[]
     workerLoad: workerLoad(appointments, workJobs),
     topProducts: topProducts(allWorkJobItems),
     upcomingAppointments: appointments
-      .filter((item) => item.appointment_date && !["cancelled", "no_show", "completed"].includes(item.status))
-      .sort((a, b) => String(a.appointment_date).localeCompare(String(b.appointment_date)))
-      .slice(0, 4),
+      .filter((item) => item.status === "confirmed" && item.appointment_date && item.appointment_date >= today)
+      .sort((a, b) => `${a.appointment_date} ${a.appointment_time_from ?? ""}`.localeCompare(`${b.appointment_date} ${b.appointment_time_from ?? ""}`))
+      .slice(0, 5),
     activeWorkJobs: workJobs
-      .filter((item) => !["cancelled", "completed"].includes(item.status))
-      .sort((a, b) => String(a.scheduled_date).localeCompare(String(b.scheduled_date)))
-      .slice(0, 4),
+      .filter((item) => !["cancelled", "no_show", "completed"].includes(item.status))
+      .sort((a, b) => `${a.scheduled_date ?? ""} ${a.scheduled_time_from ?? ""}`.localeCompare(`${b.scheduled_date ?? ""} ${b.scheduled_time_from ?? ""}`)),
     serviceMix: serviceMix(appointments),
   };
 }

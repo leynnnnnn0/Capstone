@@ -34,7 +34,7 @@ enum WorkJobStatus: string
         return match ($this) {
             self::Pending     => in_array($next, [self::Confirmed, self::Cancelled], true),
             self::Confirmed   => in_array($next, [self::Rescheduled, self::OnTheWay, self::Cancelled, self::NoShow], true),
-            self::Rescheduled => in_array($next, [self::Confirmed, self::Cancelled, self::NoShow], true),
+            self::Rescheduled => in_array($next, [self::Confirmed, self::Rescheduled, self::OnTheWay, self::Cancelled, self::NoShow], true),
             self::OnTheWay    => in_array($next, [self::InProgress, self::Cancelled, self::NoShow], true),
             self::InProgress  => in_array($next, [self::Completed], true),
             self::Cancelled   => in_array($next, [self::Reopened], true),

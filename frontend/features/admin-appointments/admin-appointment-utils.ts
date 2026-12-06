@@ -1,19 +1,10 @@
+import { customerStatusMeta } from "@/features/customer/customer-utils";
 import { formatTime } from "@/lib/format-time";
 import { minimumBookingDate } from "@/features/booking/booking-utils";
 import { CustomerStatus, customerStatusOptions } from "@/features/customer/status";
-import type { AdminAppointment, AdminAppointmentForm, AdminAppointmentStatus } from "./types";
+import type { AdminAppointment, AdminAppointmentForm } from "./types";
 
-export const adminStatusMeta: Record<AdminAppointmentStatus, { label: string; className: string }> = {
-  [CustomerStatus.Pending]: { label: "Pending", className: "border-transparent bg-amber-500 text-white" },
-  [CustomerStatus.Confirmed]: { label: "Confirmed", className: "border-transparent bg-blue-600 text-white" },
-  [CustomerStatus.Rescheduled]: { label: "Rescheduled", className: "border-transparent bg-sky-600 text-white" },
-  [CustomerStatus.OnTheWay]: { label: "On the Way", className: "border-transparent bg-indigo-600 text-white" },
-  [CustomerStatus.InProgress]: { label: "In Progress", className: "border-transparent bg-violet-600 text-white" },
-  [CustomerStatus.Completed]: { label: "Completed", className: "border-transparent bg-emerald-600 text-white" },
-  [CustomerStatus.Cancelled]: { label: "Cancelled", className: "border-transparent bg-red-600 text-white" },
-  [CustomerStatus.Reopened]: { label: "Reopened", className: "border-transparent bg-cyan-600 text-white" },
-  [CustomerStatus.NoShow]: { label: "No Show", className: "border-transparent bg-rose-600 text-white" },
-};
+export const adminStatusMeta = customerStatusMeta;
 
 export const adminServiceOptions = [
   { value: "all", label: "All Services" },

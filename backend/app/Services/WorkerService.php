@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Collection;
 
 class WorkerService
 {
+    public const APPOINTMENT_WORKER_COUNT = 2;
+
     public function getAvailable(
         string $date,
         string $from,
@@ -23,6 +25,8 @@ class WorkerService
                     ->whereIn('role', ['staff', 'owner'])
                     ->orWhereHas('roles', fn ($query) => $query->whereIn('name', ['staff', 'owner']));
             })
+            ->where('role', '!=', 'admin')
+            ->whereDoesntHave('roles', fn ($query) => $query->where('name', 'admin'))
             ->whereDoesntHave('appointments', function ($query) use ($date, $from, $to, $excludeAppointmentId) {
                 $query->where('appointment_date', $date)
                     ->where('appointment_time_from', '<', $to)
@@ -60,24 +64,34 @@ class WorkerService
             ->get(['id', 'first_name', 'last_name']);
     }
 
-    public function availableSlots(string $date, int $durationMinutes, ?int $excludeAppointmentId = null): array
+    public function availableSlots(string $date, int $durationMinutes, ?int $excludeAppointmentId = null, bool $stopAfterFirst = false, array $requiredWorkerIds = []): array
     {
         $durationMinutes = self::roundedDuration($durationMinutes);
         $slots = [];
         $start = CarbonImmutable::createFromFormat('Y-m-d H:i', "{$date} 08:00", 'Asia/Manila');
         $closing = CarbonImmutable::createFromFormat('Y-m-d H:i', "{$date} 17:00", 'Asia/Manila');
-
+        $now = CarbonImmutable::now('Asia/Manila');
         for ($cursor = $start; $cursor->addMinutes($durationMinutes)->lte($closing); $cursor = $cursor->addMinutes(30)) {
+            if ($cursor->lte($now)) {
+                continue;
+            }
+
             $from = $cursor->format('H:i');
             $until = $cursor->addMinutes($durationMinutes)->format('H:i');
             $workers = $this->getAvailable($date, $from, $until, $excludeAppointmentId);
 
-            if ($workers->isNotEmpty()) {
+            $hasWorkers = $requiredWorkerIds
+                ? empty(array_diff($requiredWorkerIds, $workers->modelKeys()))
+                : $workers->count() >= self::APPOINTMENT_WORKER_COUNT;
+            if ($hasWorkers) {
                 $slots[] = [
                     'start_time' => $from,
                     'end_time' => $until,
                     'available_workers' => $workers->count(),
                 ];
+                if ($stopAfterFirst) {
+                    break;
+                }
             }
         }
 

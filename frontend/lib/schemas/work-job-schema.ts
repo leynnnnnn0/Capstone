@@ -60,6 +60,14 @@ export const workJobSchema = z.object({
     });
   }
 
+  if (value.fabrication_status !== "not_required" && value.fabrication_expected_completion_date && value.scheduled_date < value.fabrication_expected_completion_date) {
+    context.addIssue({
+      code: "custom",
+      path: ["scheduled_date"],
+      message: "Work job date must be on or after the expected fabrication completion date.",
+    });
+  }
+
   addScheduleIssues(context, {
     startDate: value.scheduled_date,
     startDateField: "scheduled_date",

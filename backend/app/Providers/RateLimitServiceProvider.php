@@ -97,16 +97,16 @@ class RateLimitServiceProvider extends ServiceProvider
             $contact = $email ?: $phone ?: $request->ip();
 
             return [
-                Limit::perMinute(3)
-                    ->by($request->ip())
-                    ->response(fn() => response()->json([
-                        'message' => 'Too many booking requests. Please try again later.',
-                    ], 429)),
-                Limit::perMinutes(60, 3)
-                    ->by($contact)
-                    ->response(fn() => response()->json([
-                        'message' => 'Too many booking requests for this contact. Please try again later.',
-                    ], 429)),
+                // Limit::perMinute(3)
+                //     ->by($request->ip())
+                //     ->response(fn() => response()->json([
+                //         'message' => 'Too many booking requests. Please try again later.',
+                //     ], 429)),
+                // Limit::perMinutes(60, 3)
+                //     ->by($contact)
+                //     ->response(fn() => response()->json([
+                //         'message' => 'Too many booking requests for this contact. Please try again later.',
+                //     ], 429)),
             ];
         });
     }
