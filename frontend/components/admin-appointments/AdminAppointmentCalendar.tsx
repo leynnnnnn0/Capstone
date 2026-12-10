@@ -46,6 +46,7 @@ type AdminAppointmentCalendarProps = {
   fillHeight?: boolean;
   compact?: boolean;
   colorByStatus?: boolean;
+  workerId?: number;
 };
 
 type CalendarRecordKind = "appointment" | "work_job";
@@ -91,6 +92,7 @@ export default function AdminAppointmentCalendar({
   fillHeight = false,
   compact = false,
   colorByStatus = false,
+  workerId,
 }: AdminAppointmentCalendarProps) {
   const calendarRef = useRef<FullCalendar>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -146,16 +148,16 @@ export default function AdminAppointmentCalendar({
         date: appointment.appointment_date,
         time_from: appointment.appointment_time_from,
         time_until: appointment.appointment_time_until,
-        workers: appointment.workers,
+        workers: workerId == null ? appointment.workers : appointment.workers.filter((worker) => worker.id === workerId),
       })),
       ...scheduledWorkJobs.map((workJob) => ({
         date: workJob.scheduled_date,
         time_from: workJob.scheduled_time_from,
         time_until: workJob.scheduled_time_until,
-        workers: workJob.workers,
+        workers: workerId == null ? workJob.workers : workJob.workers.filter((worker) => worker.id === workerId),
       })),
     ],
-    [scheduledAppointments, scheduledWorkJobs],
+    [scheduledAppointments, scheduledWorkJobs, workerId],
   );
 
   const initialDate = scheduledItems[0]?.date ?? new Date().toISOString().slice(0, 10);
@@ -163,8 +165,8 @@ export default function AdminAppointmentCalendar({
   const appointmentEvents = useMemo(() => toAppointmentEvents(scheduledAppointments), [scheduledAppointments]);
   const workJobEvents = useMemo(() => toWorkJobEvents(scheduledWorkJobs), [scheduledWorkJobs]);
   const workerEvents = useMemo(
-    () => toWorkerEvents(scheduledAppointments, scheduledWorkJobs, workerColorMap),
-    [scheduledAppointments, scheduledWorkJobs, workerColorMap],
+    () => toWorkerEvents(scheduledAppointments, scheduledWorkJobs, workerColorMap, workerId),
+    [scheduledAppointments, scheduledWorkJobs, workerColorMap, workerId],
   );
   const slotRange = useMemo(() => calendarSlotRange(scheduledItems), [scheduledItems]);
   const selectedAppointment = selectedRecord?.kind === "appointment"
@@ -544,9 +546,10 @@ function toWorkerEvents(
   appointments: AdminAppointment[],
   workJobs: AdminWorkJob[],
   workerColorMap: Map<number, WorkerColor>,
+  workerId?: number,
 ) {
   const appointmentEvents = appointments.flatMap((appointment) =>
-    appointment.workers.map((worker) => ({
+    appointment.workers.filter((worker) => workerId == null || worker.id === workerId).map((worker) => ({
       id: `worker-${worker.id}-appointment-${appointment.id}`,
       title: appointment.appointment_number,
       start: `${appointment.appointment_date}T${appointment.appointment_time_from}`,
@@ -568,7 +571,7 @@ function toWorkerEvents(
   );
 
   const workJobEvents = workJobs.flatMap((workJob) =>
-    workJob.workers.map((worker) => ({
+    workJob.workers.filter((worker) => workerId == null || worker.id === workerId).map((worker) => ({
       id: `worker-${worker.id}-work-job-${workJob.id}`,
       title: workJob.work_job_number,
       start: `${workJob.scheduled_date}T${workJob.scheduled_time_from}`,

@@ -11,7 +11,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   BriefcaseBusiness,
   CalendarRange,
-  Download,
   FileSpreadsheet,
   FileText,
   Loader2,
@@ -180,10 +179,6 @@ export default function AdminSalesPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={!hasExportRows || exporting !== null} onClick={() => handleExport("csv")}>
-            {exporting === "csv" ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}
-            CSV
-          </Button>
           <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={!hasExportRows || exporting !== null} onClick={() => handleExport("xlsx")}>
             {exporting === "xlsx" ? <Loader2 className="size-3.5 animate-spin" /> : <FileSpreadsheet className="size-3.5" />}
             Excel

@@ -189,7 +189,6 @@ export default function AdminWorkJobFabricationCard({
                   value={form.expected_completion_date}
                   onChange={(value) => setField("expected_completion_date", value)}
                 />
-                <p className="text-xs text-muted-foreground">The portal automatically turns this into “expected in 3 days,” “2 days,” and “1 day.”</p>
               </div>
             )}
 

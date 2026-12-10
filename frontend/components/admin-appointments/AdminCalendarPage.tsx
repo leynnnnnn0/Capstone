@@ -80,6 +80,7 @@ export default function AdminCalendarPage() {
           fitToContainer={isWorker}
           compact={isWorker}
           colorByStatus={isWorker}
+          workerId={isWorker ? user?.id : undefined}
         />
       )}
     </div>
