@@ -5,6 +5,7 @@ namespace App\Listeners;
 use App\Events\AppointmentConfirmed;
 use App\Mail\AppointmentConfirmedMail;
 use App\Services\UniSmsService;
+use App\Services\SmsScheduleFormatter;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -32,9 +33,11 @@ class SendAppointmentConfirmedNotification implements ShouldQueue
 
         try {
             if ($appointment->phone_number) {
+                $schedule = SmsScheduleFormatter::format($appointment->appointment_date, $appointment->appointment_time_from, $appointment->appointment_time_until);
+                $scheduleText = $schedule ? " for {$schedule}" : '';
                 $this->sms->send(
                     $appointment->phone_number,
-                    "Hi {$appointment->first_name}, your appointment (Ref: {$appointment->appointment_number}) has been confirmed for {$appointment->appointment_date}, from {$appointment->appointment_time_from} to {$appointment->appointment_time_until}. Please contact us if you need to make any changes. Thank you!"
+                    "Hi {$appointment->first_name}, your appointment (Ref: {$appointment->appointment_number}) has been confirmed{$scheduleText}. Please contact us if you need to make any changes. Thank you!"
                 );
             }
         } catch (Throwable $e) {

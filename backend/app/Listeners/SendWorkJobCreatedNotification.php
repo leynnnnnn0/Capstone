@@ -4,7 +4,7 @@ namespace App\Listeners;
 
 use App\Events\WorkJobCreated;
 use App\Services\UniSmsService;
-use Carbon\CarbonImmutable;
+use App\Services\SmsScheduleFormatter;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -19,16 +19,11 @@ class SendWorkJobCreatedNotification implements ShouldQueue
 
         try {
             if ($workJob->phone_number) {
+                $schedule = SmsScheduleFormatter::format($workJob->scheduled_date, $workJob->scheduled_time_from, $workJob->scheduled_time_until);
+                $scheduleText = $schedule ? " for {$schedule}" : '';
                 $this->sms->send(
                     $workJob->phone_number,
-                    sprintf(
-                        'Hi %s, your work job (Ref: %s) has been scheduled for %s, from %s to %s. Please contact us if you need to make any changes. Thank you!',
-                        $workJob->first_name,
-                        $workJob->work_job_number,
-                        $this->formatDate($workJob->scheduled_date),
-                        $this->formatTime($workJob->scheduled_time_from),
-                        $this->formatTime($workJob->scheduled_time_until),
-                    )
+                    "Hi {$workJob->first_name}, your work job (Ref: {$workJob->work_job_number}) has been scheduled{$scheduleText}. Please contact us if you need to make any changes. Thank you!"
                 );
             }
         } catch (Throwable $e) {
@@ -39,13 +34,4 @@ class SendWorkJobCreatedNotification implements ShouldQueue
         }
     }
 
-    private function formatDate(mixed $value): string
-    {
-        return CarbonImmutable::parse($value)->format('M j, Y');
-    }
-
-    private function formatTime(mixed $value): string
-    {
-        return CarbonImmutable::parse($value)->format('g:i A');
-    }
 }
