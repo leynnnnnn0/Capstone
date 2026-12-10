@@ -198,9 +198,20 @@ export default function CustomerWorkJobPaymentCard({
             >
               <span className="min-w-0">
                 <span className="block text-xs font-semibold">{action.title}</span>
-                <span className="mt-0.5 block text-[11px] font-normal opacity-75">{action.description}</span>
+                <span className="mt-0.5 block text-[11px] font-normal opacity-75">
+                  {checkoutAmount(action.amount, summary.initial_payment_amount) < action.amount
+                    ? "Amount due; a partial payment will be charged now."
+                    : action.description}
+                </span>
               </span>
-              <span className="shrink-0 text-xs font-semibold">{formatPeso(action.amount)}</span>
+              <span className="shrink-0 text-right text-xs font-semibold">
+                {formatPeso(action.amount)}
+                {checkoutAmount(action.amount, summary.initial_payment_amount) < action.amount && (
+                  <span className="mt-0.5 block text-[11px] font-normal opacity-75">
+                    {formatPeso(checkoutAmount(action.amount, summary.initial_payment_amount))} charged now
+                  </span>
+                )}
+              </span>
             </Button>
           ))}
           {!canPayOnline && (
@@ -255,7 +266,7 @@ export default function CustomerWorkJobPaymentCard({
               {selectedAction?.title ?? "Pay with PayPal"}
             </DialogTitle>
             <DialogDescription>
-              You will pay {selectedAction ? formatPeso(selectedAction.amount) : ""} using PayPal checkout.
+              You will pay {selectedAction ? formatPeso(checkoutAmount(selectedAction.amount, summary.initial_payment_amount)) : ""} using PayPal checkout.
             </DialogDescription>
           </DialogHeader>
 
@@ -349,7 +360,7 @@ function paymentActions(workJob: CustomerWorkJob): PaymentAction[] {
       type: "down_payment",
       title: "Pay Down Payment",
       description: "Required before the remaining balance is collected.",
-      amount: summary.next_due_type === "down_payment" ? summary.next_due_amount : summary.down_payment_remaining_amount,
+      amount: summary.down_payment_remaining_amount,
       primary: true,
     });
   }
@@ -363,12 +374,7 @@ function paymentActions(workJob: CustomerWorkJob): PaymentAction[] {
       primary: true,
     });
 
-    return actions.map((action) => ({
-      ...action,
-      amount: (summary.initial_payment_amount ?? 0) > 0
-        ? Math.min(action.amount, summary.initial_payment_amount!)
-        : action.amount,
-    }));
+    return actions;
   }
 
   if (!summary.down_payment_required) {
@@ -376,7 +382,7 @@ function paymentActions(workJob: CustomerWorkJob): PaymentAction[] {
       type: "full_payment",
       title: "Pay Balance",
       description: "Settle the open balance for this work job.",
-      amount: summary.next_due_amount ?? summary.remaining_amount,
+      amount: summary.remaining_amount,
       primary: true,
     });
   } else if (summary.down_payment_remaining_amount <= 0) {
@@ -402,12 +408,11 @@ function paymentActions(workJob: CustomerWorkJob): PaymentAction[] {
     });
   }
 
-  return actions.map((action) => ({
-      ...action,
-      amount: (summary.initial_payment_amount ?? 0) > 0
-        ? Math.min(action.amount, summary.initial_payment_amount!)
-        : action.amount,
-    }));
+  return actions;
+}
+
+function checkoutAmount(amount: number, limit?: number | null) {
+  return limit && limit > 0 ? Math.min(amount, limit) : amount;
 }
 
 function AmountTile({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
