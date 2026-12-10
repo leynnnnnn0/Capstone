@@ -200,18 +200,11 @@ export default function CustomerWorkJobPaymentCard({
                 <span className="block text-xs font-semibold">{action.title}</span>
                 <span className="mt-0.5 block text-[11px] font-normal opacity-75">
                   {checkoutAmount(action.amount, summary.initial_payment_amount) < action.amount
-                    ? "Amount due; a partial payment will be charged now."
+                    ? "Review payment details at checkout."
                     : action.description}
                 </span>
               </span>
-              <span className="shrink-0 text-right text-xs font-semibold">
-                {formatPeso(action.amount)}
-                {checkoutAmount(action.amount, summary.initial_payment_amount) < action.amount && (
-                  <span className="mt-0.5 block text-[11px] font-normal opacity-75">
-                    {formatPeso(checkoutAmount(action.amount, summary.initial_payment_amount))} charged now
-                  </span>
-                )}
-              </span>
+              <span className="shrink-0 text-right text-xs font-semibold">{formatPeso(action.amount)}</span>
             </Button>
           ))}
           {!canPayOnline && (
