@@ -21,6 +21,7 @@ export interface ModelVariantDefinition {
 export interface ModelDefinition {
   id: string;
   category: ModelCategoryId;
+  categoryLabel?: string;
   type: ObjectType;
   label: string;
   description: string;
@@ -212,6 +213,7 @@ function productToModel(
   return {
     id: `product-${product.id}`,
     category,
+    categoryLabel: type === "other" ? categoryName : undefined,
     type,
     label: productName,
     description,
@@ -236,7 +238,7 @@ function buildCategories(models: ModelDefinition[]): ModelCategory[] {
   for (const model of models) {
     if (categories.has(model.category)) continue;
 
-    const fallbackLabel = categoryLabelFor(model.type);
+    const fallbackLabel = model.categoryLabel || categoryLabelFor(model.type);
     categories.set(model.category, {
       id: model.category,
       label: fallbackLabel,
@@ -250,7 +252,10 @@ function buildCategories(models: ModelDefinition[]): ModelCategory[] {
     }
   }
 
-  return [...categories.values()];
+  const other = categories.get("other");
+  categories.delete("other");
+
+  return other ? [...categories.values(), other] : [...categories.values()];
 }
 
 function productImageUrls(product: ProductPayload, apiBase: string) {

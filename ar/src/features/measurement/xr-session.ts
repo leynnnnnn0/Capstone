@@ -49,7 +49,7 @@ export function getCenterDepthMeters(frame: XRFrame, view: XRView) {
       ? distance
       : null;
   } catch {
-    // An optional depth stream can be unavailable even while the camera is tracking.
+
     return null;
   }
 }

@@ -744,9 +744,6 @@ export default function App() {
 
   /**
    * Start the browser WebXR immersive-ar session.
-   *
-   * This initializes the renderer, hit testing, surface reticle, and flow-specific
-   * placement state before the frame loop begins.
    */
   const startSession = async () => {
     if (!canvasRef.current || sessionRef.current || startingRef.current) return;
