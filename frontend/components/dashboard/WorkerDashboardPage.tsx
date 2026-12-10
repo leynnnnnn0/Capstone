@@ -1,8 +1,10 @@
 "use client";
 
+import { BarPalette, barFill } from "@/components/charts/BarPalette";
+
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Tooltip, XAxis, YAxis } from "recharts";
 import { BriefcaseBusiness, CalendarCheck, CheckCircle2, ClipboardList } from "lucide-react";
 
 import AdminAppointmentCalendar from "@/components/admin-appointments/AdminAppointmentCalendar";
@@ -151,7 +153,10 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
                   <XAxis dataKey="status" tickLine={false} axisLine={false} interval={0} angle={-25} textAnchor="end" height={65} tick={{ fontSize: 11 }} />
                   <YAxis width={28} allowDecimals={false} tickLine={false} axisLine={false} />
                   <Tooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="count" fill="var(--color-count)" radius={[6, 6, 0, 0]} />
+                  <BarPalette prefix="worker-status" />
+                  <Bar dataKey="count" radius={[6, 6, 0, 0]}>
+                    {metrics.statusChart.map((_, index) => <Cell key={index} fill={barFill("worker-status", index)} />)}
+                  </Bar>
                 </BarChart>
               </ChartContainer>
             </div>

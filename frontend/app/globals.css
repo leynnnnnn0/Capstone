@@ -356,7 +356,12 @@
 
 /* Staff workspace surfaces */
 .staff-frame {
-  background: var(--background);
+  background-color: var(--background);
+  background-image: url("/images/backgrounds/workspace-blue-flow.webp");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
 }
 
 @media (min-width: 768px) {
@@ -368,6 +373,11 @@
     width: auto;
     margin: 12px;
     min-height: calc(100svh - 24px);
+    border-radius: 24px;
+    overflow: clip;
+  }
+
+  .staff-frame .admin-workspace {
     border-radius: 24px;
   }
 
@@ -388,8 +398,13 @@
   }
 }
 
-.admin-workspace {
-  background: transparent;
+.staff-frame .admin-workspace {
+  background-color: var(--background);
+  background-image: url("/images/backgrounds/workspace-blue-flow.webp");
+  background-position: center top;
+  background-size: 100vw 100vh;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
 }
 
 .admin-workspace h1 {
@@ -433,6 +448,29 @@
   border-radius: 1.25rem;
   background: var(--card);
   padding: clamp(.75rem, 2vw, 1.25rem);
+}
+
+/* Keep the sculpted pattern behind content and inside each card's corners. */
+.admin-workspace .staff-summary {
+  position: relative;
+  isolation: isolate;
+}
+
+.admin-workspace .staff-summary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: url("/images/backgrounds/summary-right-curves.webp") right center / cover no-repeat;
+  opacity: .6;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.admin-workspace .staff-summary[data-featured="true"]::before {
+  opacity: .28;
+  mix-blend-mode: soft-light;
 }
 
 .staff-summary[data-featured="true"] {

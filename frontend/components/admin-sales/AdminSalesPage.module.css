@@ -30,3 +30,26 @@
 .lead :global(.staff-summary-value) p {
   font-size: clamp(1.5rem, 9cqi, 2.5rem);
 }
+
+.compact:global(.staff-summary) {
+  min-width: 0;
+  gap: .75rem;
+  padding: .875rem;
+}
+
+.compact h2 {
+  min-height: 2.5em;
+  padding-inline-end: 0;
+  font-size: .75rem;
+  line-height: 1.25;
+}
+
+.compact :global(.staff-summary-value) p {
+  font-size: 1.5rem;
+}
+
+.compact :global(.staff-summary-icon) {
+  position: static;
+  width: 1.75rem;
+  height: 1.75rem;
+}

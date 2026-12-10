@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertCircle, Banknote, CreditCard, Loader2, WalletCards } from "lucide-react";
+import { AlertCircle, Banknote, ChevronDown, CreditCard, Loader2, WalletCards } from "lucide-react";
 import { toast } from "sonner";
 import { manualPaymentSchema } from "@/lib/schemas/manual-payment-schema";
 
@@ -180,10 +180,15 @@ export default function AdminWorkJobPaymentsCard({
         </Badge>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-xs">
+      <div className="mt-4 grid grid-cols-3 items-center gap-2 rounded-lg border bg-muted/30 p-3 text-xs">
         <AmountTile label={awaitingApproval ? "Estimated total" : "Total"} value={awaitingApproval ? estimatedTotal : payableTotal} />
         <AmountTile label="Paid" value={summary.paid_amount} />
-        <AmountTile label={awaitingApproval ? "Currently due" : "Balance"} value={summary.remaining_amount} strong />
+        <div>
+          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{awaitingApproval ? "Currently due" : "Balance"}</p>
+          <Badge className={`mt-1 px-2.5 py-1 text-sm font-semibold tabular-nums ${summary.remaining_amount > 0 ? "border-transparent bg-primary text-primary-foreground" : summary.is_fully_paid ? "border-transparent bg-emerald-600 text-white" : "bg-muted text-foreground"}`}>
+            {formatPeso(summary.remaining_amount)}
+          </Badge>
+        </div>
       </div>
 
       {hasAdjustments && (
@@ -260,8 +265,12 @@ export default function AdminWorkJobPaymentsCard({
       {paidPayments.length > 0 && (
         <>
           <Separator className="my-4" />
-          <div className="space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Payment History</p>
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md py-2 text-xs font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <span>Payment History <span className="ml-1 font-normal">({paidPayments.length})</span></span>
+              <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="mt-2 space-y-2">
             {paidPayments.map((payment) => (
               <div key={payment.id} className="rounded-lg border bg-muted/30 p-3 text-xs">
                 <div className="flex items-start justify-between gap-3">
@@ -279,7 +288,8 @@ export default function AdminWorkJobPaymentsCard({
                 )}
               </div>
             ))}
-          </div>
+            </div>
+          </details>
         </>
       )}
 
@@ -486,11 +496,11 @@ function paymentTypeOptions(workJob: AdminWorkJob) {
   return options;
 }
 
-function AmountTile({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+function AmountTile({ label, value }: { label: string; value: number }) {
   return (
     <div>
       <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className={strong ? "mt-1 font-semibold text-primary" : "mt-1 font-medium text-foreground"}>
+      <p className="mt-1 font-medium text-foreground">
         {formatPeso(value)}
       </p>
     </div>

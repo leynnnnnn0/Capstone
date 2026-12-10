@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Enums\WorkJobStatus;
 use App\Models\Payment;
+use App\Models\Appointment;
 use App\Models\QuotationItem;
 use App\Models\WorkJob;
 use App\Services\Payments\WorkJobPaymentService;
@@ -36,11 +37,14 @@ class SalesReportService
 
         return [
             'summary' => [
+                'completed_appointments' => $this->completedCount(Appointment::class, $filters),
+                'completed_work_jobs' => $this->completedCount(WorkJob::class, $filters),
                 'gross_sales' => round($grossSales, 2),
                 'net_sales' => round($netSales, 2),
                 'pending_amount' => round($pendingAmount, 2),
                 'refunded_amount' => round($refundedAmount, 2),
                 'outstanding_amount' => round($outstandingAmount, 2),
+                'outstanding_down_payment_amount' => round($outstandingWorkJobs->sum('down_payment_remaining_amount'), 2),
                 'additional_charges_paid' => round($this->additionalChargesPaid($capturedPayments), 2),
                 'paid_count' => $paidCount,
                 'pending_count' => $pendingPayments->count(),
@@ -69,6 +73,18 @@ class SalesReportService
                 'group_by' => $groupBy,
             ],
         ];
+    }
+
+    private function completedCount(string $model, array $filters): int
+    {
+        return $model::query()->where('status', 'completed')
+            ->when(filled($filters['date_from'] ?? null) || filled($filters['date_to'] ?? null), function ($query) use ($filters) {
+                $query->whereHas('remarks', function ($remarks) use ($filters) {
+                    $remarks->where('action', 'completed')
+                        ->when(filled($filters['date_from'] ?? null), fn ($q) => $q->whereDate('created_at', '>=', $filters['date_from']))
+                        ->when(filled($filters['date_to'] ?? null), fn ($q) => $q->whereDate('created_at', '<=', $filters['date_to']));
+                });
+            })->count();
     }
 
     private function payments(array $filters): Collection
@@ -284,6 +300,7 @@ class SalesReportService
                     'payable_total' => $summary['payable_total'],
                     'paid_amount' => $summary['paid_amount'],
                     'remaining_amount' => $summary['remaining_amount'],
+                    'down_payment_remaining_amount' => $summary['down_payment_required'] ? $summary['down_payment_remaining_amount'] : 0,
                     'next_due_type' => $summary['next_due_type'],
                     'next_due_amount' => $summary['next_due_amount'],
                 ];

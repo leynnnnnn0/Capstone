@@ -167,3 +167,47 @@ it('exports the sales report as a pdf download', function () {
 
     Pdf::assertRespondedWithPdf(fn ($pdf) => $pdf->contains('Sales Report'));
 });
+
+it('totals unpaid required down payments separately from pending checkouts', function () {
+    $owner = salesReportOwnerUser();
+    $quotation = Quotation::factory()->noDiscount()->create();
+    WorkJob::factory()->create([
+        'quotation_id' => $quotation->id,
+        'is_down_payment_required' => true,
+        'down_payment_percentage' => 50,
+    ]);
+    QuotationItem::factory()->approved()->create([
+        'quotation_id' => $quotation->id,
+        'pieces' => 1,
+        'amount_per_piece' => 8000,
+        'options_amount' => 0,
+        'total_amount' => 8000,
+    ]);
+
+    $this->actingAs($owner)->getJson('/api/v1/sales')
+        ->assertOk()
+        ->assertJsonPath('summary.outstanding_amount', 8000)
+        ->assertJsonPath('summary.outstanding_down_payment_amount', 4000)
+        ->assertJsonPath('summary.pending_amount', 0);
+});
+
+it('counts completed appointments and work jobs within the completion period', function () {
+    $owner = salesReportOwnerUser();
+    foreach ([\App\Models\Appointment::class, WorkJob::class] as $model) {
+        $record = $model::factory()->create(['status' => 'completed']);
+        $record->remarks()->create([
+            'user_id' => $owner->id,
+            'action' => 'completed',
+            'message' => 'Completed.',
+        ]);
+        $model::factory()->create(['status' => 'confirmed']);
+    }
+    $this->actingAs($owner)->getJson('/api/v1/sales?date_from='.now()->toDateString().'&date_to='.now()->toDateString())
+        ->assertOk()
+        ->assertJsonPath('summary.completed_appointments', 1)
+        ->assertJsonPath('summary.completed_work_jobs', 1);
+    $this->getJson('/api/v1/sales?date_to='.now()->subDay()->toDateString())
+        ->assertOk()
+        ->assertJsonPath('summary.completed_appointments', 0)
+        ->assertJsonPath('summary.completed_work_jobs', 0);
+});

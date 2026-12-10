@@ -476,7 +476,7 @@ function CalendarLegend({
 
   return (
     <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-      {(statusList ?? ["pending", "confirmed", "in_progress", "completed", "cancelled"]).map((status) => (
+      {(statusList ?? ["pending", "confirmed", "rescheduled", "in_progress", "completed", "cancelled"]).map((status) => (
         <div key={status} className="flex items-center gap-1.5">
           <span className={`size-2.5 rounded-full ${(statusColors[status] ?? statusColors.pending).dot}`} />
           <span>{adminStatusMeta[status as keyof typeof adminStatusMeta]?.label ?? labelize(status)}</span>

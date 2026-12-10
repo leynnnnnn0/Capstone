@@ -1,5 +1,7 @@
 "use client";
 
+import { BarPalette, barFill } from "@/components/charts/BarPalette";
+
 import styles from "./AdminSalesPage.module.css";
 import AdminSummaryCard from "@/components/admin/AdminSummaryCard";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -240,14 +242,7 @@ export default function AdminSalesPage() {
             value={loading || !summary ? "—" : formatPeso(summary.net_sales)}
             icon={TrendingUp}
             tone="blue"
-            description="Settled revenue after refunds"
-          />
-          <AdminSummaryCard
-            className={`sales-metric ${styles.metric}`}
-            label="Paid Sales"
-            value={loading || !summary ? "—" : formatPeso(summary.gross_sales)}
-            icon={WalletCards}
-            description="Settled payments before refunds"
+            description="Collected revenue"
           />
           <AdminSummaryCard
             className={`sales-metric ${styles.metric}`}
@@ -258,11 +253,25 @@ export default function AdminSalesPage() {
           />
           <AdminSummaryCard
             className={`sales-metric ${styles.metric}`}
-            label="Pending"
-            value={loading || !summary ? "—" : formatPeso(summary.pending_amount)}
+            label="Total Outstanding Down Payment"
+            value={loading || !summary ? "—" : formatPeso(summary.outstanding_down_payment_amount)}
             icon={ReceiptText}
-            description="Awaiting settlement"
+            description="Unpaid required down payments"
           />
+          <div className="grid grid-cols-2 gap-3 sm:col-span-2 xl:col-span-1">
+            <AdminSummaryCard
+              className={`sales-metric ${styles.metric} ${styles.compact}`}
+              label="Completed Appointments"
+              value={loading || !summary ? "—" : summary.completed_appointments}
+              icon={CalendarRange}
+            />
+            <AdminSummaryCard
+              className={`sales-metric ${styles.metric} ${styles.compact}`}
+              label="Completed Work Jobs"
+              value={loading || !summary ? "—" : summary.completed_work_jobs}
+              icon={BriefcaseBusiness}
+            />
+          </div>
         </div>
         <Card className="flex flex-col xl:self-stretch">
           <SalesPanelHeading
@@ -307,7 +316,7 @@ export default function AdminSalesPage() {
           <CardContent>
             <div className="rounded-md bg-muted/30 p-3 sm:p-4">
               {loading ? <ChartLoading /> : report?.charts.payment_methods.length ? (
-                <div className="grid gap-3 md:grid-cols-[1fr_150px] xl:grid-cols-1 2xl:grid-cols-[1fr_150px]">
+                <div className="grid grid-cols-1 gap-3">
                 <ChartContainer config={methodChartConfig} className="h-[200px] w-full sm:h-[220px]">
                   <PieChart>
                     <Tooltip content={<ChartTooltipContent />} />
@@ -355,7 +364,10 @@ export default function AdminSalesPage() {
                   <XAxis dataKey="type" tickLine={false} axisLine={false} tickMargin={8} />
                   <YAxis tickLine={false} axisLine={false} tickFormatter={compactPeso} width={42} />
                   <Tooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="value" fill="#608DB9" radius={[6, 6, 0, 0]} />
+                  <BarPalette prefix="payment-types" />
+                  <Bar dataKey="value" radius={[6, 6, 0, 0]}>
+                    {report.charts.payment_types.map((_, index) => <Cell key={index} fill={barFill("payment-types", index)} />)}
+                  </Bar>
                 </BarChart>
                 </ChartContainer>
               ) : (
@@ -385,7 +397,10 @@ export default function AdminSalesPage() {
                     interval={0}
                   />
                   <Tooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="revenue" fill="var(--color-revenue)" radius={[0, 6, 6, 0]} />
+                  <BarPalette prefix="top-products" />
+                  <Bar dataKey="revenue" radius={[0, 6, 6, 0]}>
+                    {report.charts.top_products.map((_, index) => <Cell key={index} fill={barFill("top-products", index)} />)}
+                  </Bar>
                 </BarChart>
                 </ChartContainer>
               ) : (

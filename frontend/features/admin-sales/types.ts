@@ -1,9 +1,12 @@
 export type SalesSummary = {
+  completed_appointments: number;
+  completed_work_jobs: number;
   gross_sales: number;
   net_sales: number;
   pending_amount: number;
   refunded_amount: number;
   outstanding_amount: number;
+  outstanding_down_payment_amount: number;
   additional_charges_paid: number;
   paid_count: number;
   pending_count: number;

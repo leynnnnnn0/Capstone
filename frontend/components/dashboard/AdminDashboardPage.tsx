@@ -1,5 +1,7 @@
 "use client";
 
+import { BarPalette, barFill } from "@/components/charts/BarPalette";
+
 import { useEffect, useMemo, useState } from "react";
 import {
   Bar,
@@ -52,8 +54,8 @@ const statusChartConfig = {
 } satisfies ChartConfig;
 
 const revenueChartConfig = {
-  paid: { label: "Paid Collections", color: "var(--primary)" },
-  pending: { label: "Pending Payments", color: "#7b8795" },
+  paid: { label: "Paid Collections", color: "#4f86f7" },
+  pending: { label: "Pending Payments", color: "#f16f1b" },
 } satisfies ChartConfig;
 
 const workloadChartConfig = {
@@ -188,8 +190,9 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
                   <YAxis width={42} tickLine={false} axisLine={false} tickFormatter={(value) => `₱${Number(value) / 1000}k`} />
                   <Tooltip content={<ChartTooltipContent />} />
                   <Legend verticalAlign="top" iconType="circle" iconSize={8} />
-                  <Bar name={revenueChartConfig.paid.label} dataKey="paid" fill="var(--color-paid)" radius={[5, 5, 2, 2]} />
-                  <Bar name={revenueChartConfig.pending.label} dataKey="pending" fill="var(--color-pending)" radius={[5, 5, 2, 2]} />
+                  <BarPalette prefix="owner-collections" />
+                  <Bar name={revenueChartConfig.paid.label} dataKey="paid" fill={barFill("owner-collections", 0)} radius={[5, 5, 2, 2]} />
+                  <Bar name={revenueChartConfig.pending.label} dataKey="pending" fill={barFill("owner-collections", 2)} radius={[5, 5, 2, 2]} />
                 </BarChart>
               </ChartContainer>
             </div>
@@ -212,7 +215,10 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
                   <XAxis dataKey="worker" tickLine={false} axisLine={false} />
                   <YAxis width={28} allowDecimals={false} tickLine={false} axisLine={false} />
                   <Tooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="jobs" fill="var(--color-jobs)" radius={[8, 8, 3, 3]} />
+                  <BarPalette prefix="staff-load" />
+                  <Bar dataKey="jobs" radius={[8, 8, 3, 3]}>
+                    {metrics.workerLoad.map((_, index) => <Cell key={index} fill={barFill("staff-load", index)} />)}
+                  </Bar>
                 </BarChart>
               </ChartContainer>
             </div>

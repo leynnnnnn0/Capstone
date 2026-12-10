@@ -38,7 +38,7 @@ function ChartContainer({
       <div
         data-chart={chartId}
         className={cn(
-          "aspect-video min-w-0 max-w-full overflow-hidden text-xs",
+          "aspect-video w-full min-w-0 max-w-full overflow-hidden text-xs",
           className,
         )}
         {...props}
