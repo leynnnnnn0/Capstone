@@ -1,6 +1,7 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CalendarDays, CheckCircle2, Copy, Mail, Phone, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type React from "react";
 
@@ -164,24 +165,64 @@ export default function QuoteCheckoutForm({
 
   if (submitted) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-12 text-center sm:py-16">
-        <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-blue-50 text-[32px] text-primary">
-          ✓
+      <section className="mx-auto w-full max-w-2xl px-4 py-8 sm:py-12" aria-labelledby="quote-success-title">
+        <div className="overflow-hidden rounded-[1.75rem] border border-slate-200 bg-white shadow-[0_12px_48px_rgba(22,45,74,0.06)]">
+          <div className="px-6 pb-7 pt-8 text-center sm:px-10 sm:pt-10">
+            <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-full bg-emerald-50 ring-8 ring-emerald-50/50">
+              <CheckCircle2 className="size-8 text-emerald-600" aria-hidden="true" />
+            </div>
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700">Request received</p>
+            <h2 id="quote-success-title" className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Your quote request is in.</h2>
+            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-500">Our team will reach out within 24 hours to confirm your free on-site inspection.</p>
+            {submitted.status === "pending" && (
+              <div role="status" className="mt-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-left">
+                <Mail className="mt-0.5 size-5 shrink-0 text-amber-700" aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-semibold text-amber-950">Check your email to confirm your appointment</p>
+                  <p className="mt-1 text-sm leading-6 text-amber-900">Your appointment is still pending. Open the confirmation email from SOG Glass &amp; Aluminum and click the confirmation link to confirm your appointment.</p>
+                  <p className="mt-2 text-xs leading-5 text-amber-800">Can’t find the email? Check your spam or junk folder.</p>
+                </div>
+              </div>
+            )}
+            <div className="mt-7 rounded-2xl border border-slate-200 bg-slate-50 p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">Your reference number</p>
+              <p className="mt-2 break-all font-mono text-xl font-semibold tracking-tight text-primary sm:text-2xl">{submitted.appointment_number}</p>
+              <button
+                type="button"
+                className="mx-auto mt-3 inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-xs font-medium text-slate-600 transition-colors hover:bg-white hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(submitted.appointment_number);
+                    toast.success("Reference number copied.");
+                  } catch {
+                    toast.error("Unable to copy. Please select and copy your reference number.");
+                  }
+                }}
+              >
+                <Copy className="size-3.5" aria-hidden="true" /> Copy reference number
+              </button>
+              <p className="mt-2 text-xs leading-5 text-slate-500">Keep this number to track your request.</p>
+            </div>
+          </div>
+          <div className="border-t border-slate-100 px-6 py-6 sm:px-10">
+            <h3 className="text-sm font-semibold text-slate-900">What happens next</h3>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div className="flex items-start gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-primary"><Phone className="size-4" aria-hidden="true" /></span>
+                <div><p className="text-sm font-medium text-slate-800">We’ll get in touch</p><p className="mt-1 text-xs leading-5 text-slate-500">We’ll review your request and confirm the details with you.</p></div>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-primary"><CalendarDays className="size-4" aria-hidden="true" /></span>
+                <div><p className="text-sm font-medium text-slate-800">Confirm your inspection</p><p className="mt-1 text-xs leading-5 text-slate-500">Your final quotation follows the site visit and measurement check.</p></div>
+              </div>
+            </div>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <Link href={`/track?ref=${encodeURIComponent(submitted.appointment_number)}`} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">Track your request <ArrowRight className="size-4" aria-hidden="true" /></Link>
+              <Link href="/products" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-slate-200 px-5 py-3 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">Browse products</Link>
+            </div>
+          </div>
         </div>
-        <h2 className="mb-3 text-[26px] font-bold text-slate-900 sm:text-[30px]">
-          Quote Submitted
-        </h2>
-        <p className="mb-4 text-[14px] leading-relaxed text-slate-500 sm:text-[15px]">
-          We received your request. Our team will reach out within 24 hours to confirm your
-          free on-site inspection.
-        </p>
-        <div className="mb-8 inline-block rounded-2xl bg-slate-50 px-8 py-4">
-          <p className="mb-1 text-[11px] text-slate-400">Reference Number</p>
-          <p className="text-[22px] font-extrabold text-primary">
-            {submitted.appointment_number}
-          </p>
-        </div>
-      </div>
+      </section>
     );
   }
 
@@ -232,6 +273,26 @@ export default function QuoteCheckoutForm({
               <Input type="email" value={data.email} onChange={(event) => setField("email", event.target.value)} placeholder="juan@example.com" />
             </FormField>
 
+            <div className="mb-4">
+              <Label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                Address
+              </Label>
+              <LocationPicker
+                error={errors.address}
+                onLocationChange={({ address, pinned, lat, lng }) => {
+                  setData((current) => ({
+                    ...current,
+                    address,
+                    address_pinned: pinned,
+                    address_lat: lat ? lat.toFixed(6) : "",
+                    address_lng: lng ? lng.toFixed(6) : "",
+                  }));
+                  setErrors((current) => ({ ...current, address: undefined }));
+                }}
+              />
+              {errors.address && <FieldError message={errors.address} />}
+            </div>
+
             <BookingScheduleFields
               className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2"
               addressLat={data.address_lat}
@@ -266,26 +327,6 @@ export default function QuoteCheckoutForm({
                 }));
               }}
             />
-
-            <div className="mb-4">
-              <Label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                Address
-              </Label>
-              <LocationPicker
-                error={errors.address}
-                onLocationChange={({ address, pinned, lat, lng }) => {
-                  setData((current) => ({
-                    ...current,
-                    address,
-                    address_pinned: pinned,
-                    address_lat: lat ? lat.toFixed(6) : "",
-                    address_lng: lng ? lng.toFixed(6) : "",
-                  }));
-                  setErrors((current) => ({ ...current, address: undefined }));
-                }}
-              />
-              {errors.address && <FieldError message={errors.address} />}
-            </div>
 
             <FormField label="Additional Notes">
               <Textarea

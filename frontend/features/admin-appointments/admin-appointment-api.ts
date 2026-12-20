@@ -92,15 +92,17 @@ export function reopenAppointment(id: number, remarks?: string) {
   });
 }
 
-export function markAppointmentOnTheWay(id: number) {
+export function markAppointmentOnTheWay(id: number, remarks?: string) {
   return api<ResourceResponse<AdminAppointment>>(`/api/v1/appointments/${id}/on-the-way`, {
     method: "PATCH",
+    body: JSON.stringify({ remarks }),
   });
 }
 
-export function markAppointmentInProgress(id: number) {
+export function markAppointmentInProgress(id: number, remarks?: string) {
   return api<ResourceResponse<AdminAppointment>>(`/api/v1/appointments/${id}/in-progress`, {
     method: "PATCH",
+    body: JSON.stringify({ remarks }),
   });
 }
 
@@ -111,9 +113,10 @@ export function markAppointmentNoShow(id: number, remarks?: string) {
   });
 }
 
-export function markAppointmentCompleted(id: number) {
+export function markAppointmentCompleted(id: number, remarks?: string) {
   return api<ResourceResponse<AdminAppointment>>(`/api/v1/appointments/${id}/complete`, {
     method: "PATCH",
+    body: JSON.stringify({ remarks }),
   });
 }
 

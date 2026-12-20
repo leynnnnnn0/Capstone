@@ -1,7 +1,5 @@
 <?php
 
-// app/Services/ProductService.php
-
 namespace App\Services;
 
 use App\Models\Product;
@@ -18,19 +16,10 @@ class ProductService
 
     private const DEFAULT_WARRANTY_TERMS = 'Warranty claims are subject to SOG Glass & Aluminum inspection and do not cover misuse, accidental damage, or third-party alterations.';
 
-    /**
-     * Create a complete product graph in a single database transaction.
-     *
-     * Products can have categories, normal images, one 3D model, variants,
-     * variant images, warranty data, and quote option groups. Keeping this in
-     * one transaction prevents half-created product data if upload or relation
-     * syncing fails.
-     */
     public function create(array $data, array $files = []): Product
     {
         return DB::transaction(function () use ($data, $files) {
 
-            // 1 — Create product
             $product = Product::create([
                 'name' => $data['name'],
                 'description' => $data['description'],
@@ -39,14 +28,12 @@ class ProductService
                 'is_active' => $data['is_active'] ?? true,
             ]);
 
-            // 2 — Attach categories
             if (! empty($data['category_ids'])) {
                 $product->categories()->sync($data['category_ids']);
             }
 
             $this->syncWarranty($product, $data['warranty'] ?? []);
 
-            // 3 — Upload product images
             if (! empty($files['images'])) {
                 $imagePositions = $this->imageOrderPositions($data['image_order'] ?? []);
                 $nextFallbackPosition = count($imagePositions);
@@ -64,7 +51,6 @@ class ProductService
                 $this->sync3DModel($product, $files['model_3d']);
             }
 
-            // 4 — Create variants with their images
             if (! empty($data['variants'])) {
                 foreach ($data['variants'] as $index => $variantData) {
                     $variant = $product->product_variants()->create([
@@ -88,7 +74,6 @@ class ProductService
                 }
             }
 
-            // 5 — Create option groups with options
             if (! empty($data['option_groups'])) {
                 foreach ($data['option_groups'] as $groupData) {
                     $group = $product->product_option_groups()->create([
@@ -114,13 +99,6 @@ class ProductService
         });
     }
 
-    /**
-     * Update product data using a "sync" style contract.
-     *
-     * Arrays sent by the frontend represent the desired final state. Missing
-     * variant/option IDs are removed, existing IDs are updated, and new rows are
-     * inserted. File deletions also remove the physical storage objects.
-     */
     public function update(Product $product, array $data, array $files = []): Product
     {
         return DB::transaction(function () use ($product, $data, $files) {
@@ -188,13 +166,6 @@ class ProductService
         });
     }
 
-    /**
-     * Synchronize variants and their images for the product edit form.
-     *
-     * The edit form sends a mixed list of existing variants with IDs and new
-     * variants without IDs. This method deletes variants not present anymore,
-     * updates kept variants, and stores any newly uploaded variant images.
-     */
     private function syncVariants(Product $product, array $variants, array $variantFiles = []): void
     {
         $keptIds = collect($variants)
@@ -254,13 +225,6 @@ class ProductService
         }
     }
 
-    /**
-     * Synchronize quote option groups and their choices.
-     *
-     * Option groups are things like "Glass Type"; options are choices like
-     * "Tempered Glass". These are used later by the quote builder to calculate
-     * product add-ons.
-     */
     private function syncOptionGroups(Product $product, array $optionGroups): void
     {
         $keptGroupIds = collect($optionGroups)
@@ -314,9 +278,6 @@ class ProductService
         }
     }
 
-    /**
-     * Add product gallery images after a product already exists.
-     */
     public function addImages(Product $product, array $images): Product
     {
         $nextSortOrder = ((int) $product->product_images()->reorder()->max('sort_order')) + 1;
@@ -332,9 +293,6 @@ class ProductService
         return $product->load('product_images');
     }
 
-    /**
-     * Delete one product image from both storage and the database.
-     */
     public function deleteImage(int $productId, int $imageId): void
     {
         $image = ProductImage::where('product_id', $productId)
@@ -344,14 +302,10 @@ class ProductService
         $image->delete();
     }
 
-    /**
-     * Remove a product and the stored files that belong to it.
-     */
     public function delete(Product $product): void
     {
         $product->loadMissing('product_images', 'product_3d_model');
 
-        // Delete all images from storage
         foreach ($product->product_images as $image) {
             Storage::disk('public')->delete($image->image_path);
         }
@@ -361,12 +315,6 @@ class ProductService
         $product->delete();
     }
 
-    /**
-     * Replace the product's default GLB/3D model.
-     *
-     * The app currently keeps one default 3D model per product for AR and
-     * model-viewer. Uploading a new one deletes the old model file first.
-     */
     private function sync3DModel(Product $product, mixed $file): void
     {
         if (! $file instanceof UploadedFile) {
@@ -386,9 +334,6 @@ class ProductService
         ]);
     }
 
-    /**
-     * Delete the current default 3D model file and database row.
-     */
     private function delete3DModel(Product $product): void
     {
         $model = $product->product_3d_model()->first();
@@ -401,9 +346,6 @@ class ProductService
         $model->delete();
     }
 
-    /**
-     * Create or update the warranty shown with the product and quotation.
-     */
     private function syncWarranty(Product $product, array $data = []): void
     {
         $active = filter_var(
@@ -423,13 +365,6 @@ class ProductService
         );
     }
 
-    /**
-     * Persist the mixed existing/new order sent by the product image editor.
-     *
-     * Tokens use existing:{database id} for saved images and new:{upload index}
-     * for files in the current multipart request. Any omitted images are kept
-     * after the explicitly ordered items so older API clients remain safe.
-     */
     private function syncProductImageOrder(
         Product $product,
         array $imageOrder,
@@ -470,9 +405,6 @@ class ProductService
         return $positions;
     }
 
-    /**
-     * Relations every product response should include after mutations.
-     */
     private function productRelations(): array
     {
         return [

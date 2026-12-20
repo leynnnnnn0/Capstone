@@ -21,7 +21,6 @@ export default function TrackingResultCard({ result }: { result: TrackingResult 
       : null;
 
   const infoItems = [
-    { label: "Service Type", value: result.service_type || "-" },
     ...(!isWorkJob && result.preferred_date
       ? [{ label: "Preferred Date", value: `${formatDate(result.preferred_date)} · ${result.preferred_time ?? ""}` }]
       : []),
@@ -152,6 +151,14 @@ export default function TrackingResultCard({ result }: { result: TrackingResult 
               ]}
             />
           )}
+          <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-center">
+            <p className="text-sm leading-6 text-slate-600">
+              View your appointments, quotations, and work job updates in one place.
+            </p>
+            <Link href="/login" className="mt-1 inline-flex min-h-9 items-center rounded-md px-2 text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              Log in to your account
+            </Link>
+          </div>
         </div>
 
 

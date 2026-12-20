@@ -205,7 +205,7 @@ class SalesReportService
             ->selectRaw('name, SUM(total_amount) as revenue, SUM(pieces) as pieces, COUNT(*) as line_count')
             ->groupBy('name')
             ->orderByDesc('revenue')
-            ->limit(8)
+            ->limit(5)
             ->get()
             ->map(fn (QuotationItem $item) => [
                 'name' => $item->name,
@@ -235,7 +235,7 @@ class SalesReportService
                 return strtolower($workJob?->email ?: $workJob?->phone_number ?: $workJob?->full_name ?: "payment-{$payment->id}");
             })
             ->map(function (Collection $payments) {
-                /** @var Payment $payment */
+
                 $payment = $payments->first();
                 $workJob = $payment->workJob;
 
@@ -258,7 +258,7 @@ class SalesReportService
             ->whereNotNull('work_job_id')
             ->groupBy('work_job_id')
             ->map(function (Collection $payments) {
-                /** @var Payment $payment */
+
                 $payment = $payments->first();
                 $workJob = $payment->workJob;
 

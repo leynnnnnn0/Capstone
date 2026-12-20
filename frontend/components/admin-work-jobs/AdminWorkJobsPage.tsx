@@ -181,6 +181,7 @@ export default function AdminWorkJobsPage() {
         />
         <AdminSummaryCard
           label="Completed"
+          className={isWorker ? "col-span-2 cursor-pointer xl:col-span-1" : undefined}
           value={response?.completed_count ?? 0}
           icon={CheckCircle2}
           tone="slate"

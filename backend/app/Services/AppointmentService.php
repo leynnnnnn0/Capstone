@@ -24,14 +24,6 @@ class AppointmentService
         private readonly WorkerService $workerService
     ) {}
 
-    /**
-     * Create a customer appointment request.
-     *
-     * This also creates an initial quotation when the booking form or AR quote
-     * flow includes product line items. After the transaction, an event is
-     * dispatched so notifications and realtime UI updates stay outside the
-     * database write path.
-     */
     public function create(array $validated, ?User $actor = null): Appointment
     {
         $appointment = DB::transaction(function () use ($validated, $actor) {
@@ -93,7 +85,6 @@ class AppointmentService
                 $appointment->workers()->sync($validated['worker_ids']);
             }
 
-
             if (! empty($validated['items'])) {
                 $this->quotationService->create([
                     'appointment_id' => $appointment->id,
@@ -115,12 +106,6 @@ class AppointmentService
         return $appointment;
     }
 
-    /**
-     * Update appointment details, staff assignments, and optional quotation items.
-     *
-     * Status changes create remarks and dispatch status events; normal edits
-     * dispatch a simpler "details updated" event.
-     */
     public function update(Appointment $appointment, array $validated, User $actor): Appointment
     {
         $originalStatus = $appointment->status;
@@ -200,9 +185,6 @@ class AppointmentService
         return $updated;
     }
 
-    /**
-     * Confirm an appointment and assign the staff who will visit the customer.
-     */
     public function confirm(Appointment $appointment, array $data, User $actor): Appointment
     {
 
@@ -232,9 +214,6 @@ class AppointmentService
         return $appointment->fresh();
     }
 
-    /**
-     * Cancel an appointment with a required reason for audit/customer visibility.
-     */
     public function cancel(Appointment $appointment, array $data, User $actor): Appointment
     {
         DB::transaction(function () use ($appointment, $data, $actor) {
@@ -255,9 +234,6 @@ class AppointmentService
         return $appointment->fresh();
     }
 
-    /**
-     * Reopen a cancelled/completed appointment when staff need to continue work.
-     */
     public function reopen(Appointment $appointment, array $data, User $actor): Appointment
     {
         $this->ensureCanTransition($appointment, AppointmentStatus::Reopened);
@@ -284,9 +260,6 @@ class AppointmentService
         return $appointment->fresh();
     }
 
-    /**
-     * Move an appointment to a new confirmed date/time window.
-     */
     public function reschedule(Appointment $appointment, array $data, User $actor): Appointment
     {
         DB::transaction(function () use ($appointment, $data, $actor) {
@@ -348,72 +321,78 @@ class AppointmentService
         }
     }
 
-    public function markOnTheWay(Appointment $appointment, User $actor): Appointment
+    public function markOnTheWay(Appointment $appointment, User $actor, ?string $remarks = null): Appointment
     {
         $this->ensureCanTransition($appointment, AppointmentStatus::OnTheWay);
 
-        DB::transaction(function () use ($appointment, $actor) {
+        $message = trim($remarks ?? '') ?: 'Staff member is on the way.';
+
+        DB::transaction(function () use ($appointment, $actor, $message) {
             $appointment->update(['status' => AppointmentStatus::OnTheWay]);
 
             $appointment->remarks()->create([
                 'user_id' => $actor->id,
                 'action' => AppointmentStatus::OnTheWay->value,
-                'message' => 'Staff member is on the way.',
+                'message' => $message,
             ]);
         });
 
         AppointmentStatusChanged::dispatch(
             $appointment->fresh(),
             AppointmentStatus::OnTheWay,
-            'Staff member is on the way.',
+            $message,
             $actor
         );
 
         return $appointment->fresh();
     }
 
-    public function markInProgress(Appointment $appointment, User $actor): Appointment
+    public function markInProgress(Appointment $appointment, User $actor, ?string $remarks = null): Appointment
     {
         $this->ensureCanTransition($appointment, AppointmentStatus::InProgress);
 
-        DB::transaction(function () use ($appointment, $actor) {
+        $message = trim($remarks ?? '') ?: 'Job is now in progress.';
+
+        DB::transaction(function () use ($appointment, $actor, $message) {
             $appointment->update(['status' => AppointmentStatus::InProgress]);
 
             $appointment->remarks()->create([
                 'user_id' => $actor->id,
                 'action' => AppointmentStatus::InProgress->value,
-                'message' => 'Job is now in progress.',
+                'message' => $message,
             ]);
         });
 
         AppointmentStatusChanged::dispatch(
             $appointment->fresh(),
             AppointmentStatus::InProgress,
-            'Job is now in progress.',
+            $message,
             $actor
         );
 
         return $appointment->fresh();
     }
 
-    public function markCompleted(Appointment $appointment, User $actor): Appointment
+    public function markCompleted(Appointment $appointment, User $actor, ?string $remarks = null): Appointment
     {
         $this->ensureCanTransition($appointment, AppointmentStatus::Completed);
 
-        DB::transaction(function () use ($appointment, $actor) {
+        $message = trim($remarks ?? '') ?: 'Appointment completed.';
+
+        DB::transaction(function () use ($appointment, $actor, $message) {
             $appointment->update(['status' => AppointmentStatus::Completed]);
 
             $appointment->remarks()->create([
                 'user_id' => $actor->id,
                 'action' => AppointmentStatus::Completed->value,
-                'message' => 'Appointment completed.',
+                'message' => $message,
             ]);
         });
 
         AppointmentStatusChanged::dispatch(
             $appointment->fresh(),
             AppointmentStatus::Completed,
-            'Appointment completed.',
+            $message,
             $actor
         );
 

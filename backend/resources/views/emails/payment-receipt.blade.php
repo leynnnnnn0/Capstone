@@ -24,7 +24,7 @@
             <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.5;border-collapse:collapse">
                 @foreach ([
                     'Receipt number' => $payment->payment_number,
-                    'Date paid' => $paidAt . ' PHT',
+                    'Date paid' => $paidAt,
                     'Payment type' => $payment->displayTypeLabel(),
                     'Method' => $payment->method->label(),
                     'PayPal transaction' => $payment->provider_capture_id,

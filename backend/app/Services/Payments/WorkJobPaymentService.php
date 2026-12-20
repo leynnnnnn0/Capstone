@@ -22,18 +22,9 @@ class WorkJobPaymentService
 
     public function __construct(private readonly PayPalClient $payPal) {}
 
-    /**
-     * Build the authoritative billing snapshot consumed by customer and admin UIs.
-     *
-     * Approved quotation items establish the base price. Approved charges and
-     * discounts adjust that price, completed refunds reduce collected revenue,
-     * and pending PayPal checkouts are shown separately from captured payments.
-     */
     public function summary(WorkJob $workJob): array
     {
-        // Billing must always reflect charges/payments written after this model
-        // instance was loaded (for example, while an online checkout is open).
-        // Reload on a clone so the caller's eagerly loaded quotation details are preserved.
+
         $workJob = clone $workJob;
         $workJob->load([
             'quotation.quotation_items.before_images',
@@ -150,9 +141,6 @@ class WorkJobPaymentService
         ];
     }
 
-    /**
-     * Create or reuse a short-lived PayPal order for the amount currently due.
-     */
     public function createPayPalOrder(WorkJob $workJob, PaymentType $type, ?User $payer): array
     {
         if (! $this->payPal->configured()) {
@@ -238,9 +226,6 @@ class WorkJobPaymentService
         ];
     }
 
-    /**
-     * Capture a pending PayPal order, persist provider details, and notify users.
-     */
     public function capturePayPalPayment(
         WorkJob $workJob,
         Payment $payment,
@@ -310,9 +295,6 @@ class WorkJobPaymentService
         return $workJob;
     }
 
-    /**
-     * Record staff-confirmed cash, bank-transfer, or other offline payment.
-     */
     public function recordManualPayment(WorkJob $workJob, array $data, User $actor): WorkJob
     {
         $type = PaymentType::from($data['type']);
@@ -518,9 +500,6 @@ class WorkJobPaymentService
         }
     }
 
-    /**
-     * @return list<PaymentType>
-     */
     private function acceptedPaymentTypes(array $summary): array
     {
         if (! ($summary['can_accept_payment'] ?? false) || (float) ($summary['remaining_amount'] ?? 0) <= 0) {

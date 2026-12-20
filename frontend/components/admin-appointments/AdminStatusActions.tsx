@@ -70,7 +70,7 @@ export default function AdminStatusActions({
           ? await reopenAppointment(appointment.id, reason || "Appointment reopened by admin.")
           : action === "no_show"
             ? await markAppointmentNoShow(appointment.id, reason)
-            : await advanceAppointment(appointment.id, nextStatus);
+            : await advanceAppointment(appointment.id, nextStatus, reason.trim());
       onUpdated(response.data);
       setAction(null);
       setReason("");
@@ -173,10 +173,10 @@ function nextAppointmentStatus(status: AdminAppointmentStatus) {
   return flow[index + 1];
 }
 
-function advanceAppointment(id: number, next: AdminAppointmentStatus | null) {
-  if (next === CustomerStatus.OnTheWay) return markAppointmentOnTheWay(id);
-  if (next === CustomerStatus.InProgress) return markAppointmentInProgress(id);
-  if (next === CustomerStatus.Completed) return markAppointmentCompleted(id);
+function advanceAppointment(id: number, next: AdminAppointmentStatus | null, remarks?: string) {
+  if (next === CustomerStatus.OnTheWay) return markAppointmentOnTheWay(id, remarks);
+  if (next === CustomerStatus.InProgress) return markAppointmentInProgress(id, remarks);
+  if (next === CustomerStatus.Completed) return markAppointmentCompleted(id, remarks);
   throw new Error("No next appointment status.");
 }
 

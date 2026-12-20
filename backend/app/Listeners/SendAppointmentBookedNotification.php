@@ -10,9 +10,7 @@ use Illuminate\Support\Facades\URL;
 
 class SendAppointmentBookedNotification implements ShouldQueue
 {
-    /**
-     * Handle the event.
-     */
+
     public function handle(AppointmentBooked $event): void
     {
         $appointment = $event->appointment;

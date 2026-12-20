@@ -24,10 +24,15 @@ class MarkInProgressController extends Controller
     {
         $this->abortIfWorkerNotAssignedToAppointment($request, $appointment);
 
+        $validated = $request->validate([
+            'remarks' => ['nullable', 'string', 'max:2000'],
+        ]);
+
         try {
             $appointment = $this->appointmentService->markInProgress(
                 $appointment,
-                $request->user()
+                $request->user(),
+                $validated['remarks'] ?? null
             )->load([
                 'quotation.quotation_items.options',
                 'quotation.quotation_items.before_images',

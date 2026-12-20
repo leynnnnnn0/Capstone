@@ -658,14 +658,13 @@ function OutstandingTable({
               <TableRow>
                 <TableHead>Work Job</TableHead>
                 <TableHead>Customer</TableHead>
-                <TableHead>Next Due</TableHead>
                 <TableHead className="text-right">Paid</TableHead>
                 <TableHead className="text-right">Remaining</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableSkeletonRows columns={5} rows={4} />
+                <TableSkeletonRows columns={4} rows={4} />
               ) : rows.length > 0 ? (
                 rows.map((row) => (
                   <TableRow key={row.id}>
@@ -684,17 +683,13 @@ function OutstandingTable({
                       </div>
                     </TableCell>
                     <TableCell>{row.customer}</TableCell>
-                    <TableCell>
-                      <p className="font-medium">{row.next_due_type ? titleCase(row.next_due_type) : "Balance"}</p>
-                      <p className="text-xs text-muted-foreground">{formatPeso(row.next_due_amount)}</p>
-                    </TableCell>
                     <TableCell className="text-right">{formatPeso(row.paid_amount)}</TableCell>
                     <TableCell className="text-right font-medium">{formatPeso(row.remaining_amount)}</TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">No outstanding balances.</TableCell>
+                  <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">No outstanding balances.</TableCell>
                 </TableRow>
               )}
             </TableBody>
@@ -724,12 +719,7 @@ function OutstandingCard({ row }: { row: SalesReport["tables"]["outstanding_work
         </Badge>
         {row.schedule && <span className="text-xs text-muted-foreground">{row.schedule}</span>}
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-        <AdminMobileRecordDetail>
-          <p className="text-muted-foreground">Next Due</p>
-          <p className="font-medium">{row.next_due_type ? titleCase(row.next_due_type) : "Balance"}</p>
-          <p className="text-muted-foreground">{formatPeso(row.next_due_amount)}</p>
-        </AdminMobileRecordDetail>
+      <div className="mt-3 grid gap-2 text-xs">
         <AdminMobileRecordDetail>
           <p className="text-muted-foreground">Paid</p>
           <p className="font-medium">{formatPeso(row.paid_amount)}</p>
@@ -748,11 +738,4 @@ function statusClass(status?: string | null) {
   };
 
   return status ? classes[status] : undefined;
-}
-
-function titleCase(value: string) {
-  return value
-    .split("_")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
 }
