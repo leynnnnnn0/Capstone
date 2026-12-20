@@ -103,6 +103,8 @@ class ProductSeeder extends Seeder
                 ],
             );
 
+            $product->product_warranty()->firstOrCreate([], ['duration_months' => 1, 'is_active' => true]);
+
             $product->categories()->syncWithoutDetaching([$doorCategory->id]);
             $this->syncSingleProductImage($product, $imagePath, $disk);
         }
@@ -116,6 +118,8 @@ class ProductSeeder extends Seeder
                 'is_active' => true,
             ],
         );
+
+        $customizedDoor->product_warranty()->firstOrCreate([], ['duration_months' => 1, 'is_active' => true]);
 
         $customizedDoor->categories()->syncWithoutDetaching([$doorCategory->id]);
         $this->syncSingleProductImage($customizedDoor, self::CUSTOMIZED_DOOR_IMAGE, $disk);

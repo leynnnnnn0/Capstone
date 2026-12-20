@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 
 class ProductService
 {
-    private const DEFAULT_WARRANTY_DURATION_MONTHS = 12;
+    private const DEFAULT_WARRANTY_DURATION_MONTHS = 1;
 
     private const DEFAULT_WARRANTY_COVERAGE = 'Covers workmanship concerns found after installation or service completion.';
 

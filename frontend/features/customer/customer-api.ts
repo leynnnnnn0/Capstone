@@ -14,6 +14,7 @@ type CollectionResponse<T> = { data: T[] };
 type ResourceResponse<T> = { data: T };
 
 type CustomerListFilters = {
+  status?: string;
   page?: string | number;
   per_page?: string | number;
 };

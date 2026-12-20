@@ -25,6 +25,7 @@ import {
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
+import { dashboardRecords } from "@/components/dashboard/dashboard-records";
 
 
 import AdminSummaryCard from "@/components/admin/AdminSummaryCard";
@@ -76,15 +77,15 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
     let active = true;
 
     Promise.all([
-      fetchAdminAppointments({ per_page: "250" }),
-      fetchAdminWorkJobs({ per_page: "250" }),
+      dashboardRecords((page) => fetchAdminAppointments({ page, per_page: "250" })),
+      dashboardRecords((page) => fetchAdminWorkJobs({ page, per_page: "250" })),
       fetchAdminPayments({ per_page: "250" }),
     ])
       .then(([appointmentResponse, workJobResponse, paymentResponse]) => {
         if (!active) return;
 
-        setAppointments(appointmentResponse.data);
-        setWorkJobs(workJobResponse.data);
+        setAppointments(appointmentResponse);
+        setWorkJobs(workJobResponse);
         setPayments(paymentResponse.data);
       })
       .catch(() => {
@@ -135,6 +136,7 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
         <div className="grid gap-3">
           <TooltipProvider>
             <MetricCard
+              href="/dashboard/appointments?status=pending"
               featured 
               className="staff-review-metric cursor-pointer"
               title="Pending Review"
@@ -145,13 +147,15 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
             />
             <div className="grid grid-cols-2 gap-3">
               <MetricCard
+                href="/dashboard/appointments?status=today"
                 title="Today's Schedule"
                 value={metrics.todayAppointments.toString()}
                 description="appointments scheduled today"
                 icon={CalendarCheck}
-                tooltip="Confirmed appointments and scheduled work jobs for today."
+                tooltip="Appointments scheduled for today."
               />
               <MetricCard
+                href="/dashboard/work-jobs?status=today"
                 title="Work Jobs Today"
                 value={metrics.todayWorkJobs.toString()}
                 description="scheduled field work"
@@ -159,6 +163,7 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
                 tooltip="Work jobs scheduled for today."
               />
               <MetricCard
+                href="/dashboard/appointments?status=open"
                 title="Open Appointments"
                 value={metrics.openAppointments.toString()}
                 description="active customer bookings"
@@ -166,6 +171,7 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
                 tooltip="Appointments that are not completed, cancelled, or marked no show."
               />
               <MetricCard
+                href="/dashboard/appointments?status=missed"
                 title="No Show / Cancelled"
                 value={metrics.serviceRisks.toString()}
                 description="Bookings needing follow-up"
@@ -175,9 +181,9 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
             </div>
           </TooltipProvider>
         </div>
-        <Card className="lg:self-stretch">
+        <Card className="relative lg:self-stretch">
           <DashboardPanelHeading
-            title="Collections Trend"
+            href="/dashboard/sales?group_by=month" title="Collections Trend"
             description="Paid collections versus pending payment requests by month."
             icon={CircleDollarSign}
           />
@@ -201,9 +207,9 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
 
       </section>
 
-        <Card>
+        <Card className="relative">
           <DashboardPanelHeading
-            title="Staff Load"
+            href="/dashboard/calendar" title="Staff Load"
             description="Assigned appointments and work jobs."
             icon={Wrench}
           />
@@ -228,8 +234,8 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
       <DashboardSectionHeading title="Current operations" description="See what’s scheduled and which jobs are in progress." />
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <Card>
-          <DashboardPanelHeading title="Upcoming Appointments" description="Next confirmed schedules." icon={CalendarCheck} />
+        <Card className="relative">
+          <DashboardPanelHeading href="/dashboard/appointments?status=upcoming" title="Upcoming Appointments" description="Next confirmed schedules." icon={CalendarCheck} />
           <CardContent className="space-y-2.5">
             {metrics.upcomingAppointments.length ? metrics.upcomingAppointments.map((appointment) => (
               <CompactSchedule href={`/dashboard/appointments/${appointment.id}`} key={appointment.id} title={appointment.full_name} code={appointment.appointment_number} date={formatAdminDate(appointment.appointment_date)} />
@@ -239,8 +245,8 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
           </CardContent>
         </Card>
 
-        <Card>
-          <DashboardPanelHeading title="Active Work Jobs" description="Work jobs that are not yet completed." icon={Wrench} />
+        <Card className="relative">
+          <DashboardPanelHeading href="/dashboard/work-jobs?status=open" title="Active Work Jobs" description="Work jobs that are not yet completed." icon={Wrench} />
           <CardContent className="space-y-2.5">
             {metrics.activeWorkJobs.length ? metrics.activeWorkJobs.map((job) => (
               <CompactSchedule href={`/dashboard/work-jobs/${job.id}`} key={job.id} title={job.full_name} code={job.work_job_number} date={formatAdminDate(job.scheduled_date)} />
@@ -275,10 +281,12 @@ function DashboardSectionHeading({
 }
 
 function DashboardPanelHeading({
+  href,
   title,
   description,
   icon: Icon,
 }: {
+  href: string;
   title: string;
   description: string;
   icon: typeof Wrench;
@@ -287,7 +295,7 @@ function DashboardPanelHeading({
     <CardHeader>
       <div className="flex items-center gap-2">
         <Icon className="size-4 text-muted-foreground" />
-        <h3 className="text-base font-semibold">{title}</h3>
+        <h3 className="text-base font-semibold"><Link href={href} className="after:absolute after:inset-0 hover:underline">{title}</Link></h3>
       </div>
       <p className="text-sm text-muted-foreground">{description}</p>
     </CardHeader>
@@ -391,6 +399,7 @@ function DashboardCardHeading() {
 }
 
 function MetricCard({
+  href,
   title,
   value,
   description,
@@ -399,26 +408,29 @@ function MetricCard({
   featured = false,
   className,
 }: {
+  href: string;
   title: string;
   value: string;
   description: string;
   icon: typeof Wrench;
   tooltip: string;
   featured?: boolean;
-    className?: string;
+  className?: string;
 }) {
   return (
     <UiTooltip>
       <TooltipTrigger asChild>
-        <AdminSummaryCard
-          className={className}
-          label={title}
-          value={value}
-          icon={Icon}
-          tone={featured ? "blue" : undefined}
-          style={featured ? { backgroundColor: "#f16f1b", backgroundImage: "none", borderColor: "#d75c10" } : undefined}
-          description={description}
-        />
+        <Link href={href} className="block min-w-0 rounded-xl transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary">
+          <AdminSummaryCard
+            className={`h-full ${className ?? ""}`}
+            label={title}
+            value={value}
+            icon={Icon}
+            tone={featured ? "blue" : undefined}
+            style={featured ? { backgroundColor: "#f16f1b", backgroundImage: "none", borderColor: "#d75c10" } : undefined}
+            description={description}
+          />
+        </Link>
       </TooltipTrigger>
       <TooltipContent>{tooltip}</TooltipContent>
     </UiTooltip>
@@ -427,7 +439,7 @@ function MetricCard({
 
 function CompactSchedule({ title, code, date, href }: { title: string; code: string; date: string; href: string }) {
   return (
-    <Link href={href} className="block rounded-md border-b px-1 py-3 transition-colors last:border-0 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <Link href={href} className="relative z-10 block rounded-md border-b px-1 py-3 transition-colors last:border-0 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <p className="truncate text-xs font-medium sm:text-sm">{title}</p>
       <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground sm:text-xs">
         <span>{code}</span>

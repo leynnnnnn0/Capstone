@@ -13,7 +13,7 @@ import type { AdminWorkJob } from "@/features/admin-work-jobs/types";
 
 export default function AdminWorkJobHeader({ workJob, onUpdated }: { workJob: AdminWorkJob; onUpdated: (job: AdminWorkJob) => void }) {
   const { user } = useCurrentUser();
-  const canReschedule = hasRole(user, "owner") && ["confirmed", "rescheduled"].includes(workJob.status);
+  const canReschedule = (hasRole(user, "admin") || hasRole(user, "owner")) && ["confirmed", "rescheduled"].includes(workJob.status);
   const canEdit = !["cancelled", "no_show"].includes(workJob.status);
 
   return (

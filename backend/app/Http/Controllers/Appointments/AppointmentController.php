@@ -58,6 +58,21 @@ class AppointmentController extends Controller
                 });
             })
             ->when($request->filled('status') && $request->status !== 'all', function ($query) use ($request) {
+                if ($request->status === 'today') {
+                    return $query->whereDate('appointment_date', today('Asia/Manila'));
+                }
+                if ($request->status === 'upcoming') {
+                    return $query->where('status', 'confirmed')->whereDate('appointment_date', '>=', today('Asia/Manila'));
+                }
+                if ($request->status === 'ongoing') {
+                    return $query->whereIn('status', ['confirmed', 'rescheduled', 'on_the_way', 'in_progress']);
+                }
+                if ($request->status === 'open') {
+                    return $query->whereNotIn('status', ['completed', 'cancelled', 'no_show']);
+                }
+                if ($request->status === 'missed') {
+                    return $query->whereIn('status', ['no_show', 'cancelled']);
+                }
                 if ($request->status === 'active') {
                     return $query->whereNotIn('status', [
                         AppointmentStatus::Pending->value,

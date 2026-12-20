@@ -14,8 +14,7 @@ export default function DashboardAccess({ children }: { children: ReactNode }) {
   const isSystemPage = ["/dashboard/users", "/dashboard/audits", "/dashboard/database"].some(
     (path) => pathname === path || pathname.startsWith(`${path}/`),
   );
-  const isOverview = pathname === "/dashboard" || pathname === "/dashboard/" || pathname === "/dashboard/settings";
-  if ((hasRole(user, "admin") && !isOverview && !isSystemPage) || (!hasRole(user, "admin") && isSystemPage)) {
+  if (!hasRole(user, "admin") && isSystemPage) {
     return <p className="text-sm text-muted-foreground">You don’t have access to this page.</p>;
   }
   return children;

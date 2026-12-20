@@ -12,7 +12,7 @@ return new class extends Migration
         Schema::create('product_warranties', function (Blueprint $table) {
             $table->id();
             $table->foreignId('product_id')->unique()->constrained()->cascadeOnDelete();
-            $table->unsignedSmallInteger('duration_months')->default(12);
+            $table->unsignedSmallInteger('duration_months')->default(1);
             $table->boolean('is_active')->default(true);
             $table->text('coverage')->nullable();
             $table->text('terms')->nullable();
@@ -28,7 +28,7 @@ return new class extends Migration
                 DB::table('product_warranties')->updateOrInsert(
                     ['product_id' => $product->id],
                     [
-                        'duration_months' => 12,
+                        'duration_months' => 1,
                         'is_active' => true,
                         'coverage' => 'Covers workmanship concerns found after installation or service completion.',
                         'terms' => 'Warranty claims are subject to SOG Glass & Aluminum inspection and do not cover misuse, accidental damage, or third-party alterations.',

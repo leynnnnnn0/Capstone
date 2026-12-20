@@ -40,7 +40,7 @@ export default function WorkJobWarrantyCard({
             Warranty Record
           </h2>
         </div>
-        {warranty && (
+        {warranty && !warranty.items?.length && (
           <Badge
             variant="outline"
             className={cn(
@@ -65,6 +65,33 @@ export default function WorkJobWarrantyCard({
             </p>
           </div>
 
+          {warranty.items?.length ? (
+            <div className="space-y-4">
+              {warranty.items.map((item) => (
+                <div key={item.quotation_item_id} className="rounded-lg border border-slate-200 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-medium text-slate-950">{item.name} <span className="text-slate-500">× {item.pieces}</span></p>
+                    <Badge className={item.status === "inactive" ? "bg-slate-600 text-white" : warrantyStatusClass[item.status]}>
+                      {item.status === "inactive" ? "No warranty" : item.status.charAt(0).toUpperCase() + item.status.slice(1)}
+                    </Badge>
+                  </div>
+                  {item.is_active && (
+                    <>
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <WarrantyInfo icon={CalendarDays} label="Starts" value={formatCustomerDate(item.starts_at)} />
+                        <WarrantyInfo icon={Clock3} label="Expires" value={formatCustomerDate(item.expires_at)} />
+                        <WarrantyInfo icon={ShieldCheck} label="Duration" value={`${item.duration_months} month${item.duration_months === 1 ? "" : "s"}`} />
+                      </div>
+                      {item.coverage && <WarrantyText label="Coverage" value={item.coverage} />}
+                      {item.terms && <WarrantyText label="Terms" value={item.terms} />}
+                    </>
+                  )}
+                </div>
+              ))}
+              <WarrantyInfo icon={UserRoundCheck} label="Issued By" value={warranty.issued_by?.full_name ?? "SOG Glass & Aluminum"} />
+            </div>
+          ) : (
+          <>
           <div className="grid gap-3 sm:grid-cols-2">
             <WarrantyInfo
               icon={CalendarDays}
@@ -79,7 +106,7 @@ export default function WorkJobWarrantyCard({
             <WarrantyInfo
               icon={ShieldCheck}
               label="Duration"
-              value={`${warranty.duration_months} months`}
+              value={`${warranty.duration_months} month${warranty.duration_months === 1 ? "" : "s"}`}
             />
             <WarrantyInfo
               icon={UserRoundCheck}
@@ -92,6 +119,8 @@ export default function WorkJobWarrantyCard({
             <WarrantyText label="Coverage" value={warranty.coverage} />
           )}
           {warranty.terms && <WarrantyText label="Terms" value={warranty.terms} />}
+          </>
+          )}
           {warranty.notes && <WarrantyText label="Notes" value={warranty.notes} />}
         </div>
       ) : (
@@ -105,7 +134,7 @@ export default function WorkJobWarrantyCard({
 
 function emptyWarrantyMessage(workJob: CustomerWorkJob) {
   if (workJob.is_back_job) {
-    return "This back job is covered by the original work job warranty unless a separate warranty is issued by management.";
+    return "Refer to the original work job for each item’s warranty coverage and expiry date.";
   }
 
   if (workJob.status === CustomerStatus.Completed) {

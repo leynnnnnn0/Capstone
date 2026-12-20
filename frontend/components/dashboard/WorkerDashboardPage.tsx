@@ -4,6 +4,7 @@ import { BarPalette, barFill } from "@/components/charts/BarPalette";
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
+import { dashboardRecords } from "@/components/dashboard/dashboard-records";
 import { Bar, BarChart, CartesianGrid, Cell, Tooltip, XAxis, YAxis } from "recharts";
 import { BriefcaseBusiness, CalendarCheck, CheckCircle2, ClipboardList } from "lucide-react";
 
@@ -12,7 +13,6 @@ import { AdminDashboardSkeleton } from "@/components/dashboard/AdminDashboardPag
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import AdminSummaryCard, { type SummaryTone } from "@/components/admin/AdminSummaryCard";
 import { ChartContainer, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
-import { Button } from "@/components/ui/button";
 import {
   Tooltip as UiTooltip,
   TooltipContent,
@@ -42,14 +42,14 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
     let active = true;
 
     Promise.all([
-      fetchAdminAppointments({ per_page: "250" }),
-      fetchAdminWorkJobs({ per_page: "250" }),
+      dashboardRecords((page) => fetchAdminAppointments({ page, per_page: "250" })),
+      dashboardRecords((page) => fetchAdminWorkJobs({ page, per_page: "250" })),
     ])
       .then(([appointmentResponse, workJobResponse]) => {
         if (!active) return;
 
-        setAppointments(appointmentResponse.data);
-        setWorkJobs(workJobResponse.data);
+        setAppointments(appointmentResponse);
+        setWorkJobs(workJobResponse);
       })
       .catch(() => {
         // Keep the last successful snapshot until the next refresh.
@@ -82,6 +82,7 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
         <TooltipProvider>
           <div className="grid gap-3 sm:grid-cols-2">
           <MetricCard
+            href="/dashboard/appointments?status=upcoming"
             title="Upcoming Appointments"
             value={metrics.upcomingAppointments.length}
             description="Assigned inspections ahead"
@@ -92,6 +93,7 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
             style={{ backgroundColor: "#f16f1b", backgroundImage: "none", borderColor: "#d75c10" }}
           />
           <MetricCard
+            href="/dashboard/work-jobs?status=upcoming"
             title="Upcoming Work Jobs"
             value={metrics.upcomingWorkJobs.length}
             description="Scheduled installation jobs"
@@ -104,6 +106,7 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
           </div>
           <div className="grid grid-cols-2 gap-3">
           <MetricCard
+            href="/dashboard/appointments?status=ongoing"
             title="Active Appointments"
             value={metrics.activeAppointments}
             description="Unfinished assigned inspections"
@@ -112,6 +115,7 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
             tone="mist"
           />
           <MetricCard
+            href="/dashboard/work-jobs?status=ongoing"
             title="Active Work Jobs"
             value={metrics.activeWorkJobs}
             description="Unfinished assigned jobs"
@@ -120,6 +124,7 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
             tone="mist"
           />
           <MetricCard
+            href="/dashboard/appointments?status=completed"
             title="Finished Appointments"
             value={metrics.finishedAppointments}
             description="Completed inspections"
@@ -128,6 +133,7 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
             tone="light"
           />
           <MetricCard
+            href="/dashboard/work-jobs?status=completed"
             title="Finished Work Jobs"
             value={metrics.finishedWorkJobs}
             description="Completed jobs"
@@ -140,9 +146,9 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
       </div>
 
       <div className="grid gap-3 xl:grid-cols-5">
-        <Card className="xl:col-span-3">
+        <Card className="relative xl:col-span-3">
           <CardHeader>
-            <CardTitle className="text-sm sm:text-base">Assigned Status</CardTitle>
+            <CardTitle className="text-sm sm:text-base"><Link href="/dashboard/calendar" className="after:absolute after:inset-0 hover:underline">Assigned Status</Link></CardTitle>
             <CardDescription>Current workload by progress state.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -163,9 +169,9 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
           </CardContent>
         </Card>
 
-        <Card className="xl:col-span-2">
+        <Card className="relative xl:col-span-2">
           <CardHeader>
-            <CardTitle className="text-sm sm:text-base">Today</CardTitle>
+            <CardTitle className="text-sm sm:text-base"><Link href="/dashboard/calendar" className="after:absolute after:inset-0 hover:underline">Today</Link></CardTitle>
             <CardDescription>Appointments and jobs scheduled for today.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
@@ -179,13 +185,13 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
       </div>
 
       <div className="grid gap-3 xl:grid-cols-2">
-        <ScheduleList title="Upcoming Appointments" items={metrics.upcomingAppointments.slice(0, 6).map((appointment) => ({
+        <ScheduleList href="/dashboard/appointments?status=upcoming" title="Upcoming Appointments" items={metrics.upcomingAppointments.slice(0, 6).map((appointment) => ({
           href: `/dashboard/appointments/${appointment.id}`,
           code: appointment.appointment_number,
           title: appointment.full_name,
           detail: `${formatAdminDate(appointment.appointment_date)} · ${formatAdminTime(appointment.appointment_time_from)} - ${formatAdminTime(appointment.appointment_time_until)}`,
         }))} />
-        <ScheduleList title="Upcoming Work Jobs" items={metrics.upcomingWorkJobs.slice(0, 6).map((job) => ({
+        <ScheduleList href="/dashboard/work-jobs?status=upcoming" title="Upcoming Work Jobs" items={metrics.upcomingWorkJobs.slice(0, 6).map((job) => ({
           href: `/dashboard/work-jobs/${job.id}`,
           code: job.work_job_number,
           title: job.full_name,
@@ -213,6 +219,7 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
 }
 
 function MetricCard({
+  href,
   title,
   value,
   description,
@@ -222,6 +229,7 @@ function MetricCard({
   className,
   style,
 }: {
+  href: string;
   title: string;
   value: number;
   description: string;
@@ -234,26 +242,28 @@ function MetricCard({
   return (
     <UiTooltip>
       <TooltipTrigger asChild>
-        <AdminSummaryCard
-          className={className}
-          style={style}
-          label={title}
-          value={value}
-          icon={Icon}
-          tone={tone}
-          description={description}
-        />
+        <Link href={href} className="block min-w-0 rounded-xl transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-primary">
+          <AdminSummaryCard
+            className={`h-full ${className ?? ""}`}
+            style={style}
+            label={title}
+            value={value}
+            icon={Icon}
+            tone={tone}
+            description={description}
+          />
+        </Link>
       </TooltipTrigger>
       <TooltipContent>{tooltip}</TooltipContent>
     </UiTooltip>
   );
 }
 
-function ScheduleList({ title, items }: { title: string; items: ScheduleLine[] }) {
+function ScheduleList({ href, title, items }: { href: string; title: string; items: ScheduleLine[] }) {
   return (
-    <Card>
+    <Card className="relative">
       <CardHeader>
-        <CardTitle className="text-sm sm:text-base">{title}</CardTitle>
+        <CardTitle className="text-sm sm:text-base"><Link href={href} className="after:absolute after:inset-0 hover:underline">{title}</Link></CardTitle>
       </CardHeader>
       <CardContent className="space-y-2.5">
         {items.length ? items.map((item) => <ScheduleItem key={item.href} {...item} />) : (
@@ -273,16 +283,14 @@ type ScheduleLine = {
 
 function ScheduleItem({ href, code, title, detail }: ScheduleLine) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border px-2.5 py-2 sm:px-3">
+    <Link href={href} className="relative z-10 flex items-center justify-between gap-3 rounded-lg border px-2.5 py-2 hover:bg-muted/50 sm:px-3">
       <div className="min-w-0">
         <p className="text-xs font-semibold uppercase tracking-widest text-primary">{code}</p>
         <p className="mt-1 truncate text-sm font-medium">{title}</p>
         <p className="truncate text-xs text-muted-foreground">{detail}</p>
       </div>
-      <Button asChild variant="outline" size="sm">
-        <Link href={href}>Open</Link>
-      </Button>
-    </div>
+      <span className="text-sm font-medium text-primary">Open</span>
+    </Link>
   );
 }
 

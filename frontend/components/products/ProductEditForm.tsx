@@ -10,7 +10,6 @@ import {
   OptionGroupEditor,
   ProductBasicsCard,
   Product3DModelUploader,
-  ProductSummaryCard,
   ProductWarrantyCard,
   type ProductBasicsValue,
 } from "@/components/products/ProductFormParts";
@@ -54,9 +53,6 @@ export default function ProductEditForm({ product, categories, returnTo }: Produ
   const [confirmOpen, setConfirmOpen] = useState(false);
   const visibleProductImages = productImages(product).filter(
     (image) => !data.deleted_image_ids.includes(image.id),
-  );
-  const hasVisible3DModel = Boolean(
-    data.model_3d || (data.existing_3d_model && !data.delete_3d_model),
   );
 
   const setField = <K extends keyof ProductFormState>(
@@ -143,153 +139,140 @@ export default function ProductEditForm({ product, categories, returnTo }: Produ
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-6">
-          <ProductBasicsCard
-            value={{
-              name: data.name,
-              description: data.description,
-              category_ids: data.category_ids,
-              unit: data.unit,
-              price_per_unit: data.price_per_unit,
-            }}
-            categories={categories}
-            errors={errors}
-            onChange={setBasicField}
-          />
+    <form onSubmit={handleSubmit} className="product-editor space-y-6">
+      <ProductBasicsCard
+        value={{
+          name: data.name,
+          description: data.description,
+          category_ids: data.category_ids,
+          unit: data.unit,
+          price_per_unit: data.price_per_unit,
+        }}
+        categories={categories}
+        errors={errors}
+        onChange={setBasicField}
+      />
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Status</CardTitle>
-              <CardDescription>Control whether this product is visible for quoting.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <label className="flex items-center gap-3 rounded-md border px-3 py-2 text-sm">
-                <Checkbox
-                  checked={data.is_active}
-                  onCheckedChange={(checked) => setField("is_active", checked === true)}
-                />
-                <span>
-                  <Label className="font-medium">Active product</Label>
-                  <span className="block text-xs text-muted-foreground">
-                    Inactive products remain saved but hidden from active workflows.
-                  </span>
-                </span>
-              </label>
-            </CardContent>
-          </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Status</CardTitle>
+          <CardDescription>Control whether this product is visible for quoting.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <label className="flex items-center gap-3 rounded-md border px-3 py-2 text-sm">
+            <Checkbox
+              checked={data.is_active}
+              onCheckedChange={(checked) => setField("is_active", checked === true)}
+            />
+            <span>
+              <Label className="font-medium">Active product</Label>
+              <span className="block text-xs text-muted-foreground">
+                Inactive products remain saved but hidden from active workflows.
+              </span>
+            </span>
+          </label>
+        </CardContent>
+      </Card>
 
-          <OptionGroupEditor
-            groups={data.option_groups}
-            errors={errors}
-            onChange={(groups) => setField("option_groups", groups)}
-          />
-        </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Product Images</CardTitle>
+            <CardDescription>
+              Drag images to reorder them. The first image becomes the product cover.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ImageUploader
+              existingImages={visibleProductImages}
+              images={data.images}
+              imageOrder={data.image_order}
+              max={MAX_PRODUCT_IMAGES}
+              error={errors.images}
+              onChange={(images) => setField("images", images)}
+              onOrderChange={(imageOrder) =>
+                setField("image_order", imageOrder)
+              }
+              onRemoveExisting={(imageId) =>
+                setData((current) => ({
+                  ...current,
+                  image_order: current.image_order.filter(
+                    (token) => token !== `existing:${imageId}`,
+                  ),
+                  deleted_image_ids: [
+                    ...current.deleted_image_ids,
+                    imageId,
+                  ],
+                }))
+              }
+            />
+          </CardContent>
+        </Card>
 
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Product Images</CardTitle>
-              <CardDescription>
-                Drag images to reorder them. The first image becomes the product cover.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ImageUploader
-                existingImages={visibleProductImages}
-                images={data.images}
-                imageOrder={data.image_order}
-                max={MAX_PRODUCT_IMAGES}
-                error={errors.images}
-                onChange={(images) => setField("images", images)}
-                onOrderChange={(imageOrder) =>
-                  setField("image_order", imageOrder)
-                }
-                onRemoveExisting={(imageId) =>
-                  setData((current) => ({
-                    ...current,
-                    image_order: current.image_order.filter(
-                      (token) => token !== `existing:${imageId}`,
-                    ),
-                    deleted_image_ids: [
-                      ...current.deleted_image_ids,
-                      imageId,
-                    ],
-                  }))
-                }
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>3D Model</CardTitle>
-              <CardDescription>Replace or remove the model used by AR preview.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Product3DModelUploader
-                existingModel={data.existing_3d_model}
-                modelFile={data.model_3d}
-                deleteExisting={data.delete_3d_model}
-                error={errors.model_3d}
-                onChange={(file) => {
-                  setData((current) => ({
-                    ...current,
-                    model_3d: file,
-                    delete_3d_model: file ? false : current.delete_3d_model,
-                  }));
-                  setErrors((current) => {
-                    const next = { ...current };
-                    delete next.model_3d;
-                    delete next.form;
-                    return next;
-                  });
-                }}
-                onRemoveExisting={() =>
-                  setData((current) => ({
-                    ...current,
-                    model_3d: null,
-                    delete_3d_model: true,
-                  }))
-                }
-              />
-            </CardContent>
-          </Card>
-
-          <ProductWarrantyCard
-            value={data.warranty}
-            errors={errors}
-            onChange={setWarrantyField}
-          />
-
-          <ProductSummaryCard
-            name={data.name}
-            unit={data.unit}
-            price={data.price_per_unit}
-            categories={data.category_ids}
-            optionGroups={data.option_groups.length}
-            images={visibleProductImages.length + data.images.length}
-            model3D={hasVisible3DModel}
-            warrantyMonths={data.warranty.duration_months}
-            warrantyActive={data.warranty.is_active}
-          />
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>3D Model</CardTitle>
+            <CardDescription>Replace or remove the model used by AR preview.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Product3DModelUploader
+              existingModel={data.existing_3d_model}
+              modelFile={data.model_3d}
+              deleteExisting={data.delete_3d_model}
+              error={errors.model_3d}
+              onChange={(file) => {
+                setData((current) => ({
+                  ...current,
+                  model_3d: file,
+                  delete_3d_model: file ? false : current.delete_3d_model,
+                }));
+                setErrors((current) => {
+                  const next = { ...current };
+                  delete next.model_3d;
+                  delete next.form;
+                  return next;
+                });
+              }}
+              onRemoveExisting={() =>
+                setData((current) => ({
+                  ...current,
+                  model_3d: null,
+                  delete_3d_model: true,
+                }))
+              }
+            />
+          </CardContent>
+        </Card>
       </div>
+
+      <ProductWarrantyCard
+        value={data.warranty}
+        errors={errors}
+        onChange={setWarrantyField}
+      />
+
+      <OptionGroupEditor
+        groups={data.option_groups}
+        errors={errors}
+        onChange={(groups) => setField("option_groups", groups)}
+      />
 
       {errors.form && <FieldError message={errors.form} />}
 
-      <div className="sticky bottom-0 flex justify-end gap-3 border-t bg-background py-4">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => router.push(withReturnTo(`/dashboard/products/${product.id}`, returnTo))}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" disabled={submitting}>
-          {submitting ? "Saving..." : "Save Changes"}
-        </Button>
+      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-white/95 px-5 py-4 shadow-lg shadow-slate-900/5 backdrop-blur sm:px-6">
+        <p className="text-sm text-muted-foreground">Review the product details before saving.</p>
+        <div className="ml-auto flex items-center gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => router.push(withReturnTo(`/dashboard/products/${product.id}`, returnTo))}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" disabled={submitting}>
+            {submitting ? "Saving..." : "Save Changes"}
+          </Button>
+        </div>
       </div>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>

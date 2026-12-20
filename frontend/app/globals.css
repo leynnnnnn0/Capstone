@@ -422,6 +422,20 @@
   border-radius: 999px;
 }
 
+.status-actions [data-slot="button"] {
+  @apply h-auto min-h-14 gap-3 whitespace-normal px-6 py-4 font-semibold;
+  font-size: 1.125rem;
+}
+
+.status-actions [data-slot="button"][data-variant="default"] {
+  min-height: clamp(64px, 8vw, 76px);
+  font-size: clamp(18px, 2vw, 21px);
+}
+
+.status-actions [data-slot="button"] svg {
+  @apply size-6;
+}
+
 .admin-workspace [data-slot="table-container"] {
   border-radius: 1rem;
 }
@@ -636,4 +650,34 @@
 
 .staff-lead-metric .staff-summary-value {
   margin-top: .5rem;
+}
+
+/* Product editors share a comfortable field rhythm on create and edit. */
+.product-editor [data-slot="card-header"] {
+  gap: 0.5rem;
+  padding: 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.product-editor [data-slot="card-title"] {
+  font-size: 1rem;
+}
+
+.product-editor [data-slot="card-content"] {
+  padding: 1.5rem;
+}
+
+.product-editor :is([data-slot="input"], [data-slot="select-trigger"], [role="combobox"]) {
+  min-height: 2.75rem;
+}
+
+.product-editor textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+@media (max-width: 639px) {
+  .product-editor :is([data-slot="card-header"], [data-slot="card-content"]) {
+    padding: 1.25rem;
+  }
 }

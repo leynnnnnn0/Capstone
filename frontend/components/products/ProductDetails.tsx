@@ -24,6 +24,7 @@ import {
   productImages,
   productOptionGroups,
   productWarranty,
+  PRODUCT_UNITS,
 } from "@/features/products/product-utils";
 import { safeReturnTo, withReturnTo } from "@/lib/return-to";
 
@@ -51,6 +52,23 @@ export default function ProductDetails({ product }: { product: Product }) {
           </Button>
         )}
       />
+
+      <div className="grid items-center gap-5 rounded-xl border bg-white px-6 py-5 text-center sm:grid-cols-3">
+        <div className="flex h-full flex-col items-center justify-center">
+          <p className="text-xs font-medium text-muted-foreground">Price per unit</p>
+          <p className="mt-1 text-base font-semibold tabular-nums">{formatCurrency(product.price_per_unit)}</p>
+        </div>
+        <div className="flex h-full flex-col items-center justify-center">
+          <p className="text-xs font-medium text-muted-foreground">Unit</p>
+          <p className="mt-1 text-sm font-medium">{PRODUCT_UNITS.find((unit) => unit.value === product.unit)?.label ?? product.unit}</p>
+        </div>
+        <div className="flex h-full flex-col items-center justify-center">
+          <p className="text-xs font-medium text-muted-foreground">Product status</p>
+          <Badge className="mt-1" variant={product.is_active ? "default" : "secondary"}>
+            {product.is_active ? "Active" : "Inactive"}
+          </Badge>
+        </div>
+      </div>
 
       <Tabs.Root defaultValue={images.length ? "images" : model3D ? "model" : "warranty"}>
         <Tabs.List aria-label="Product details" className="flex flex-wrap gap-x-5 border-b">

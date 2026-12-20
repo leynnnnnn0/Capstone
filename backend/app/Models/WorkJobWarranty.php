@@ -5,12 +5,13 @@ namespace App\Models;
 use App\Enums\WorkJobWarrantyStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 
 class WorkJobWarranty extends Model implements AuditableContract
 {
+    use Auditable;
     use HasFactory;
-    use \OwenIt\Auditing\Auditable;
 
     protected $fillable = [
         'warranty_number',
@@ -24,9 +25,11 @@ class WorkJobWarranty extends Model implements AuditableContract
         'coverage',
         'terms',
         'notes',
+        'items',
     ];
 
     protected $casts = [
+        'items' => 'array',
         'starts_at' => 'date',
         'expires_at' => 'date',
         'duration_months' => 'integer',

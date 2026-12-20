@@ -12,7 +12,7 @@ Route::apiResource('products', ProductController::class)->only(['index', 'show']
 Route::get('product-3d-models/{product3DModel}/file', Product3DModelFileController::class)
     ->name('api.v1.product-3d-models.file');
 
-Route::middleware(['auth:sanctum', 'account.role:owner'])->group(function () {
+Route::middleware(['auth:sanctum', 'account.role:admin,owner'])->group(function () {
     Route::apiResource('products', ProductController::class)->except(['index', 'show']);
     Route::post('products/{product}/images', [ProductImageController::class, 'store']);
     Route::delete('products/{product}/images/{image}', [ProductImageController::class, 'destroy']);

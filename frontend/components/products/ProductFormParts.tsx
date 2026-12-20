@@ -185,7 +185,7 @@ export function ImageUploader({
   return (
     <div className="space-y-3">
       <label
-        className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed p-4 text-center transition-colors hover:bg-muted/50"
+        className="flex min-h-40 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed bg-slate-50/60 p-6 text-center transition-colors hover:bg-muted/50"
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
@@ -207,7 +207,7 @@ export function ImageUploader({
       </label>
       <FieldError message={error} />
       {orderedItems.length > 0 && (
-        <div className="grid grid-cols-4 gap-2" role="list">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="list">
           {orderedItems.map((item, index) => (
             <div
               key={item.token}
@@ -361,7 +361,7 @@ export function Product3DModelUploader({
 
   return (
     <div className="space-y-3">
-      <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed p-4 text-center transition-colors hover:bg-muted/50">
+      <label className="flex min-h-40 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed bg-slate-50/60 p-6 text-center transition-colors hover:bg-muted/50">
         <Box className="mb-2 h-6 w-6 text-muted-foreground" />
         <span className="text-sm font-medium">Upload 3D model</span>
         <span className="text-xs text-muted-foreground">
@@ -512,8 +512,8 @@ export function ProductWarrantyCard({
           Used when a completed work job issues a warranty for this product.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <label className="flex items-center gap-3 rounded-md border px-3 py-2 text-sm">
+      <CardContent className="grid gap-5 md:grid-cols-2">
+        <label className="flex items-center gap-3 rounded-md border px-4 py-3 text-sm">
           <Checkbox
             checked={value.is_active}
             onCheckedChange={(checked) => onChange("is_active", checked === true)}
@@ -533,7 +533,7 @@ export function ProductWarrantyCard({
             value={value.duration_months}
             decimalScale={0}
             onValueChange={(nextValue) => onChange("duration_months", nextValue)}
-            placeholder="12"
+            placeholder="1"
           />
           <FieldError message={errors["warranty.duration_months"]} />
         </div>
@@ -676,7 +676,7 @@ export function OptionGroupEditor({
           <div>
             <CardTitle>Option Groups</CardTitle>
             <CardDescription>
-              Add choices such as glass type, screen type, or frame finish during creation.
+              Configure choices such as glass type, screen type, or frame finish.
             </CardDescription>
           </div>
           <Button type="button" size="sm" onClick={addGroup}>

@@ -14,7 +14,7 @@ import type { CustomerAppointment } from "@/features/customer/types";
 import type { PaginatedResponse } from "@/features/products/types";
 import { useRealtimeRefresh } from "@/hooks/use-realtime";
 
-export default function AppointmentsPage() {
+export default function AppointmentsPage({ status }: { status: string }) {
   const [appointments, setAppointments] = useState<CustomerAppointment[]>([]);
   const [meta, setMeta] = useState<PaginatedResponse<CustomerAppointment>["meta"]>(undefined);
   const [page, setPage] = useState(1);
@@ -22,14 +22,14 @@ export default function AppointmentsPage() {
 
   const reload = useCallback((showLoading = true) => {
     if (showLoading) setLoading(true);
-    getCustomerAppointments({ page, per_page: ITEMS_PER_PAGE })
+    getCustomerAppointments({ page, status, per_page: ITEMS_PER_PAGE })
       .then((response) => {
         setAppointments(response.data);
         setMeta(response.meta);
       })
       .catch(() => { /* Keep the last successful snapshot. */ })
       .finally(() => setLoading(false));
-  }, [page]);
+  }, [page, status]);
 
   useEffect(() => {
     void Promise.resolve().then(() => reload());
@@ -49,6 +49,12 @@ export default function AppointmentsPage() {
         }
       />
 
+      {status && (
+        <div className="mb-4 flex items-center gap-4 text-sm">
+          <span className="capitalize">{status} appointments</span>
+          <Link className="font-semibold text-primary underline" href="/account/appointments">Show all</Link>
+        </div>
+      )}
       <section className={customerPanelClass}>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {loading ? (
@@ -60,7 +66,8 @@ export default function AppointmentsPage() {
           )}
         </div>
 
-        {!loading && appointments.length === 0 && (
+        {!loading && appointments.length === 0 && status && <p className="p-4">No matching records.</p>}
+        {!loading && appointments.length === 0 && !status && (
           <div className="rounded-xl border border-dashed bg-card p-12 text-center">
             <p className="text-lg font-medium text-[#101820]">No appointments yet</p>
             <p className="mt-2 text-sm text-[#667584]">Start by creating your first inspection request.</p>

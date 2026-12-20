@@ -23,6 +23,13 @@ class WorkJobWarrantyResource extends JsonResource
             'coverage' => $this->coverage,
             'terms' => $this->terms,
             'notes' => $this->notes,
+            'items' => collect($this->items ?? [])->map(function ($item) {
+                $item['status'] = $this->status->value === 'voided' ? 'voided'
+                    : (! $item['is_active'] ? 'inactive'
+                        : (now()->toDateString() > $item['expires_at'] ? 'expired' : 'active'));
+
+                return $item;
+            })->values(),
             'created_at' => $this->created_at,
             'issued_by' => new WorkerResource(
                 $this->whenLoaded('issuedBy')

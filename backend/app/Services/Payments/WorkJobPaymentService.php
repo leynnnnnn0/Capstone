@@ -261,7 +261,12 @@ class WorkJobPaymentService
         $completed = ($capture['status'] ?? null) === 'COMPLETED';
         $captureData = $capture['purchase_units'][0]['payments']['captures'][0] ?? [];
 
-        DB::transaction(function () use ($workJob, $payment, $capture, $captureData, $completed, $actor) {
+        $recorded = DB::transaction(function () use ($workJob, $payment, $capture, $captureData, $completed, $actor) {
+            $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+            if ($payment->capturedForRevenue()) {
+                return false;
+            }
+
             $payment->update([
                 'status' => $completed ? PaymentStatus::Paid : PaymentStatus::Failed,
                 'provider_capture_id' => $captureData['id'] ?? null,
@@ -287,11 +292,13 @@ class WorkJobPaymentService
                     'message' => "{$payment->displayTypeLabel()} paid through PayPal ({$payment->currency} " . number_format((float) $payment->amount, 2) . ').',
                 ]);
             }
+
+            return $completed;
         });
 
         $workJob = $workJob->fresh()->load($this->relations());
 
-        if ($completed) {
+        if ($recorded) {
             PaymentRecorded::dispatch(
                 $payment->fresh(['payer', 'creator']),
                 $workJob,

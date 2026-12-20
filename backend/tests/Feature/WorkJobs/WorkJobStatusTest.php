@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    Illuminate\Support\Facades\Http::fake(['unismsapi.com/*' => Illuminate\Support\Facades\Http::response([], 200)]);
     $this->admin = User::factory()->create(['role' => 'owner']);
 });
 

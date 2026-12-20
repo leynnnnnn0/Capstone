@@ -112,9 +112,9 @@ export default function AdminWorkJobStatusActions({
         <p className="mt-1 text-xs text-muted-foreground">Advance this work job through production.</p>
       </div>
       <StatusFlowIndicator current={workJob.status as AdminWorkJobStatus} />
-      <div className="flex flex-col gap-2">
+      <div className="status-actions mx-auto flex w-full max-w-2xl flex-col gap-4 pt-4">
         {canAdvance && nextStatus && (
-          <Button type="button" variant="outline" disabled={waitingForFabrication} onClick={() => setAction("advance")} className="w-full gap-2">
+          <Button type="button" disabled={waitingForFabrication} onClick={() => setAction("advance")} className="w-full gap-2.5 text-base shadow-sm hover:bg-primary/90">
             {statusIcon(nextStatus)}
             Mark as {workJobStatusLabel(nextStatus)}
           </Button>

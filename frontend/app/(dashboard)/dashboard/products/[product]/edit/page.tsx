@@ -35,7 +35,7 @@ export default function ProductEditPage() {
   if (!product) return <ProductErrorState message="Product not found." />;
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-[1440px] space-y-8">
       <AdminPageHeader
         backHref={withReturnTo(`/dashboard/products/${product.id}`, returnTo)}
         backLabel="Back to product"

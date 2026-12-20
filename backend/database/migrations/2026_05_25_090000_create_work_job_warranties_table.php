@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('issued_by')->nullable()->constrained('users')->nullOnDelete();
             $table->date('starts_at');
             $table->date('expires_at');
-            $table->unsignedSmallInteger('duration_months')->default(12);
+            $table->unsignedSmallInteger('duration_months')->default(1);
             $table->string('status')->default('active');
             $table->text('coverage')->nullable();
             $table->text('terms')->nullable();

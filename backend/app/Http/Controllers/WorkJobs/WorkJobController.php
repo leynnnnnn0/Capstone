@@ -61,6 +61,18 @@ class WorkJobController extends Controller
             ->when(
                 $request->status && $request->status !== 'all',
                 function ($q) use ($request) {
+                    if ($request->status === 'today') {
+                        return $q->whereDate('scheduled_date', today('Asia/Manila'));
+                    }
+                    if ($request->status === 'upcoming') {
+                        return $q->whereIn('status', ['confirmed', 'rescheduled'])->whereDate('scheduled_date', '>=', today('Asia/Manila'));
+                    }
+                    if ($request->status === 'ongoing') {
+                        return $q->whereIn('status', ['confirmed', 'rescheduled', 'on_the_way', 'in_progress']);
+                    }
+                    if ($request->status === 'open') {
+                        return $q->whereNotIn('status', ['completed', 'cancelled', 'no_show']);
+                    }
                     if ($request->status === 'active') {
                         return $q->whereNotIn('status', [
                             WorkJobStatus::Pending->value,

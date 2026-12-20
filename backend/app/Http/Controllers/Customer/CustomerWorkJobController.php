@@ -43,6 +43,7 @@ class CustomerWorkJobController extends Controller
         $workJobs = $this->recordAccess
             ->workJobsFor($request->user())
             ->with(self::WORK_JOB_RELATIONS)
+            ->when($request->query('status') === 'active', fn ($query) => $query->whereNotIn('status', ['cancelled', 'completed']))
             ->latest()
             ->paginate((int) $request->input('per_page', 10))
             ->withQueryString();

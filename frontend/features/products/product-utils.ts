@@ -32,7 +32,7 @@ export const ALLOWED_IMAGE_TYPES = [
 ];
 export const ALLOWED_3D_MODEL_EXTENSIONS = [".glb", ".gltf"];
 export const DEFAULT_PRODUCT_WARRANTY = {
-  duration_months: "12",
+  duration_months: "1",
   is_active: true,
   coverage: "Covers workmanship concerns found after installation or service completion.",
   terms:

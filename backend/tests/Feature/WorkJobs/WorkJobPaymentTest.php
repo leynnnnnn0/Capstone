@@ -521,3 +521,41 @@ it('caps final PayPal payments after the down payment has been paid', function (
         ->and($summary['is_fully_paid'])->toBeFalse()
         ->and($summary['next_due_amount'])->toBe(10.0);
 });
+
+it('emails one branded receipt for each PayPal and manual payment, including on event retry', function () {
+    config(['paypal.initial_payment' => 10, 'paypal.currency' => 'PHP', 'mail.default' => 'array']);
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-17 17:05:00 UTC'));
+    $customer = User::factory()->create(['role' => 'customer']);
+    $owner = User::factory()->create(['role' => 'owner']);
+    $job = payableWorkJob(['email' => null, 'user_id' => $customer->id], 6000);
+    $transport = \Illuminate\Support\Facades\Mail::mailer()->getSymfonyTransport();
+    $paypal = Mockery::mock(PayPalClient::class);
+    $paypal->shouldReceive('configured')->andReturnTrue();
+    $paypal->shouldReceive('currency')->andReturn('PHP');
+    $paypal->shouldReceive('createOrder')->andReturn(['id' => 'ORDER-1']);
+    $paypal->shouldReceive('captureOrder')->andReturn([
+        'status' => 'COMPLETED',
+        'purchase_units' => [['payments' => ['captures' => [['id' => 'CAPTURE-1']]]]],
+    ]);
+
+    $service = new WorkJobPaymentService($paypal);
+    $payment = $service->createPayPalOrder($job, PaymentType::FullPayment, $customer)['payment'];
+    expect($transport->messages())->toHaveCount(0);
+    $service->capturePayPalPayment($job, $payment, 'ORDER-1', $customer);
+    $service->capturePayPalPayment($job, $payment, 'ORDER-1', $customer);
+    App\Events\PaymentRecorded::dispatch($payment->fresh(), $job, 'Retry', $customer);
+    expect($transport->messages())->toHaveCount(1);
+    $first = $transport->messages()->first()->getOriginalMessage();
+    expect($first->getTo()[0]->getAddress())->toBe($customer->email)
+        ->and($first->getHtmlBody())->toContain('PHP 10.00', 'Partial Payment', 'CAPTURE-1', 'Dec 18, 2026 · 1:05 AM PHT', $job->work_job_number);
+
+    $service->recordManualPayment($job, [
+        'type' => 'full_payment', 'method' => 'cash', 'amount' => 5990, 'remarks' => 'Internal note',
+    ], $owner);
+
+    expect($transport->messages())->toHaveCount(2);
+    $last = $transport->messages()->last()->getOriginalMessage();
+    expect($last->getTo()[0]->getAddress())->toBe($customer->email)
+        ->and($last->getHtmlBody())->toContain('PHP 5,990.00', 'Final Payment', 'Cash', Payment::latest('id')->first()->payment_number)
+        ->not->toContain('Internal note', 'CAPTURE-1');
+});

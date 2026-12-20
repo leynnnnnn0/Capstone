@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { dashboardRecords } from "@/components/dashboard/dashboard-records";
 import { ArrowRight, CalendarCheck, CalendarPlus, Clock, Wrench } from "lucide-react";
 
 import AppointmentCard from "@/components/customer/appointments/AppointmentCard";
@@ -30,12 +31,12 @@ export default function CustomerDashboard() {
 
   const loadRecords = useCallback(() => {
     return Promise.all([
-      getCustomerAppointments({ per_page: 20 }),
-      getCustomerWorkJobs({ per_page: 20 }),
+      dashboardRecords((page) => getCustomerAppointments({ page, per_page: 20 })),
+      dashboardRecords((page) => getCustomerWorkJobs({ page, per_page: 20 })),
     ])
       .then(([appointmentResponse, workJobResponse]) => {
-        setAppointments(appointmentResponse.data);
-        setWorkJobs(workJobResponse.data);
+        setAppointments(appointmentResponse);
+        setWorkJobs(workJobResponse);
       })
       .catch(() => { /* Keep the last successful snapshot. */ })
       .finally(() => setLoading(false));
@@ -53,6 +54,7 @@ export default function CustomerDashboard() {
     () => [
       {
         label: "Pending Appointments",
+        href: "/account/appointments?status=pending",
         value: appointments.filter((item) => item.status === "pending").length,
         icon: CalendarPlus,
         description: "awaiting schedule confirmation",
@@ -60,6 +62,7 @@ export default function CustomerDashboard() {
       },
       {
         label: "Active Appointments",
+        href: "/account/appointments?status=active",
         value: appointments.filter((item) => item.status !== "pending" && isActiveAppointment(item)).length,
         icon: Clock,
         description: "appointments in progress",
@@ -67,6 +70,7 @@ export default function CustomerDashboard() {
       },
       {
         label: "Completed Appointments",
+        href: "/account/appointments?status=completed",
         value: appointments.filter((item) => item.status === "completed").length,
         icon: CalendarCheck,
         description: "appointments completed",
@@ -74,6 +78,7 @@ export default function CustomerDashboard() {
       },
       {
         label: "Active Work Jobs",
+        href: "/account/work-jobs?status=active",
         value: workJobs.filter(isActiveWorkJob).length,
         icon: Wrench,
         description: "scheduled or active jobs",
@@ -108,17 +113,20 @@ export default function CustomerDashboard() {
           {stats.map((stat, index) => (
             <Tooltip key={stat.label}>
               <TooltipTrigger asChild>
-                <AdminSummaryCard
-                  className={
-                  index === 0 ? "col-span-2 sm:col-span-3 lg:col-span-1" :
-                  stat.icon === Wrench ? "col-span-2 sm:col-span-1" : undefined
-                }
-                  label={stat.label}
-                  value={loading ? "—" : stat.value}
-                  icon={stat.icon}
-                  tone={index === 0 ? "blue" : undefined}
-                  description={stat.description}
-                />
+                <Link
+                  href={stat.href}
+                  className={index === 0 ? "col-span-2 sm:col-span-3 lg:col-span-1" :
+                    stat.icon === Wrench ? "col-span-2 sm:col-span-1" : undefined}
+                >
+                  <AdminSummaryCard
+                    className="h-full transition-shadow hover:shadow-md"
+                    label={stat.label}
+                    value={loading ? "—" : stat.value}
+                    icon={stat.icon}
+                    tone={index === 0 ? "blue" : undefined}
+                    description={stat.description}
+                  />
+                </Link>
               </TooltipTrigger>
               <TooltipContent>{stat.tooltip}</TooltipContent>
             </Tooltip>

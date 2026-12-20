@@ -23,7 +23,6 @@ import {
   OptionGroupEditor,
   ProductBasicsCard,
   Product3DModelUploader,
-  ProductSummaryCard,
   ProductWarrantyCard,
 } from "@/components/products/ProductFormParts";
 import { createProduct } from "@/features/products/product-api";
@@ -126,95 +125,82 @@ export default function ProductCreateForm({ categories }: { categories: Category
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-6">
-          <ProductBasicsCard
-            value={{
-              name: data.name,
-              description: data.description,
-              category_ids: data.category_ids,
-              unit: data.unit,
-              price_per_unit: data.price_per_unit,
-            }}
-            categories={categories}
-            errors={errors}
-            onChange={setBasicField}
-          />
+    <form onSubmit={handleSubmit} className="product-editor space-y-6">
+      <ProductBasicsCard
+        value={{
+          name: data.name,
+          description: data.description,
+          category_ids: data.category_ids,
+          unit: data.unit,
+          price_per_unit: data.price_per_unit,
+        }}
+        categories={categories}
+        errors={errors}
+        onChange={setBasicField}
+      />
 
-          <OptionGroupEditor
-            groups={data.option_groups}
-            errors={errors}
-            onChange={(groups) => setField("option_groups", groups)}
-          />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Product Images</CardTitle>
+            <CardDescription>
+              Drag images to reorder them. The first image becomes the product cover.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ImageUploader
+              images={data.images}
+              imageOrder={data.image_order}
+              max={MAX_PRODUCT_IMAGES}
+              error={errors.images}
+              onChange={(images) => setField("images", images)}
+              onOrderChange={(imageOrder) =>
+                setField("image_order", imageOrder)
+              }
+            />
+          </CardContent>
+        </Card>
 
-          <ProductWarrantyCard
-            value={data.warranty}
-            errors={errors}
-            onChange={setWarrantyField}
-          />
-        </div>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Product Images</CardTitle>
-              <CardDescription>
-                Drag images to reorder them. The first image becomes the product cover.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ImageUploader
-                images={data.images}
-                imageOrder={data.image_order}
-                max={MAX_PRODUCT_IMAGES}
-                error={errors.images}
-                onChange={(images) => setField("images", images)}
-                onOrderChange={(imageOrder) =>
-                  setField("image_order", imageOrder)
-                }
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>3D Model</CardTitle>
-              <CardDescription>Used by the AR product preview and measuring tool.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Product3DModelUploader
-                modelFile={data.model_3d}
-                hideEmptyPreview
-                error={errors.model_3d}
-                onChange={(file) => setField("model_3d", file)}
-              />
-            </CardContent>
-          </Card>
-
-          <ProductSummaryCard
-            name={data.name}
-            unit={data.unit}
-            price={data.price_per_unit}
-            categories={data.category_ids}
-            optionGroups={data.option_groups.length}
-            images={data.images.length}
-            model3D={Boolean(data.model_3d)}
-            warrantyMonths={data.warranty.duration_months}
-            warrantyActive={data.warranty.is_active}
-          />
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>3D Model</CardTitle>
+            <CardDescription>Used by the AR product preview and measuring tool.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Product3DModelUploader
+              modelFile={data.model_3d}
+              hideEmptyPreview
+              error={errors.model_3d}
+              onChange={(file) => setField("model_3d", file)}
+            />
+          </CardContent>
+        </Card>
       </div>
+
+      <ProductWarrantyCard
+        value={data.warranty}
+        errors={errors}
+        onChange={setWarrantyField}
+      />
+
+      <OptionGroupEditor
+        groups={data.option_groups}
+        errors={errors}
+        onChange={(groups) => setField("option_groups", groups)}
+      />
 
       {errors.form && <FieldError message={errors.form} />}
 
-      <div className="sticky bottom-0 flex justify-end gap-3 border-t bg-background py-4">
-        <Button type="button" variant="outline" onClick={() => router.push("/dashboard/products")}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={submitting}>
-          {submitting ? "Saving..." : "Create Product"}
-        </Button>
+      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-white/95 px-5 py-4 shadow-lg shadow-slate-900/5 backdrop-blur sm:px-6">
+        <p className="text-sm text-muted-foreground">Review the product details before saving.</p>
+        <div className="ml-auto flex items-center gap-3">
+          <Button type="button" variant="outline" onClick={() => router.push("/dashboard/products")}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={submitting}>
+            {submitting ? "Saving..." : "Create Product"}
+          </Button>
+        </div>
       </div>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>

@@ -94,8 +94,7 @@ const systemNavItems: NavItem[] = [
 export function AppSidebar() {
   const { user } = useCurrentUser();
   const visibleItems = mainNavItems.filter((item) => {
-    if (hasRole(user, "admin")) return item.href === "/dashboard" || item.href === "/dashboard/users";
-    if (item.href === "/dashboard/users") return false;
+    if (item.href === "/dashboard/users" && !hasRole(user, "admin")) return false;
     return !item.permission || can(user, item.permission);
   });
   const visibleSystemItems = hasRole(user, "admin")

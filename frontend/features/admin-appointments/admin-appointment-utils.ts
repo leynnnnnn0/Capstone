@@ -19,6 +19,11 @@ export const adminServiceOptions = [
 export const adminStatusOptions = [
   { value: "all", label: "All Statuses" },
   { value: "active", label: "Active" },
+  { value: "today", label: "Scheduled today" },
+  { value: "upcoming", label: "Upcoming" },
+  { value: "ongoing", label: "Confirmed through in progress" },
+  { value: "open", label: "Open" },
+  { value: "missed", label: "No show / cancelled" },
   ...customerStatusOptions,
 ];
 

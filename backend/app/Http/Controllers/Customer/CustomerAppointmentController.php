@@ -46,6 +46,8 @@ class CustomerAppointmentController extends Controller
         $appointments = $this->recordAccess
             ->appointmentsFor($request->user())
             ->with(self::APPOINTMENT_RELATIONS)
+            ->when($request->query('status') === 'active', fn ($query) => $query->whereNotIn('status', ['pending', 'cancelled', 'completed', 'no_show']))
+            ->when(in_array($request->query('status'), ['pending', 'completed'], true), fn ($query) => $query->where('status', $request->query('status')))
             ->latest()
             ->paginate((int) $request->input('per_page', 10))
             ->withQueryString();

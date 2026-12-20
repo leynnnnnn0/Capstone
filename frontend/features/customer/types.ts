@@ -153,7 +153,22 @@ export type CustomerWorkJobFabrication = {
   updated_at: string | null;
 };
 
+export type CustomerWorkJobWarrantyItem = {
+  quotation_item_id: number;
+  product_id: number | null;
+  name: string;
+  pieces: number;
+  is_active: boolean;
+  duration_months: number;
+  starts_at: string | null;
+  expires_at: string | null;
+  coverage: string | null;
+  terms: string | null;
+  status: CustomerWorkJobWarrantyStatus | "inactive";
+};
+
 export type CustomerWorkJobWarranty = {
+  items?: CustomerWorkJobWarrantyItem[];
   id: number;
   warranty_number: string | null;
   work_job_id: number;

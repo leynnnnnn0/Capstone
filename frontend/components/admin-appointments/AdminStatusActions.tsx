@@ -101,7 +101,7 @@ export default function AdminStatusActions({
           : "Advance this appointment through the workflow."}
       </p>
       {!canRebook && <StatusFlowIndicator current={appointment.status} />}
-      <div className="flex flex-col gap-2">
+      <div className="status-actions mx-auto flex w-full max-w-2xl flex-col gap-4 pt-4">
         {canRebook && (
           <>
             <Button asChild className="w-full gap-2">
@@ -119,7 +119,7 @@ export default function AdminStatusActions({
           </>
         )}
         {canAdvance && nextStatus && (
-          <Button type="button" variant="outline" onClick={() => setAction("advance")} className="w-full gap-2">
+          <Button type="button" onClick={() => setAction("advance")} className="w-full gap-2.5 text-base shadow-sm hover:bg-primary/90">
             {statusIcon(nextStatus)}
             Mark as {statusLabel(nextStatus)}
           </Button>

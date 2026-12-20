@@ -535,28 +535,37 @@ function TwoFactorSettings({ enabled, onSaved }: { enabled: boolean; onSaved: ()
       </CardContent>
 
       <Dialog open={setupOpen} onOpenChange={setSetupOpen}>
-        <DialogContent className="sm:max-w-xl">
-          <DialogHeader>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader className="pr-6">
             <DialogTitle>Set up two-factor authentication</DialogTitle>
             <DialogDescription>Scan the QR code, then enter the six-digit code from your authenticator app.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 md:grid-cols-[180px_1fr]">
-            <div className="rounded-lg border bg-white p-3" dangerouslySetInnerHTML={{ __html: qrSvg }} />
-            <div className="space-y-3">
+          <div className="grid min-w-0 items-center gap-6 sm:grid-cols-[208px_minmax(0,1fr)]">
+            <div
+              className="mx-auto flex aspect-square w-52 max-w-full items-center justify-center rounded-xl border bg-white p-3 [&_svg]:block [&_svg]:h-auto [&_svg]:max-h-full [&_svg]:w-full [&_svg]:max-w-full"
+              dangerouslySetInnerHTML={{ __html: qrSvg }}
+            />
+            <div className="min-w-0 space-y-3">
               <Field label="Authentication Code">
                 <Input value={code} onChange={(event) => setCode(event.target.value)} inputMode="numeric" placeholder="123456" />
               </Field>
-              {codes.length > 0 && (
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Recovery Codes</p>
-                  <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg border bg-muted/30 p-3 text-xs">
-                    {codes.map((item) => <code key={item}>{item}</code>)}
-                  </div>
-                </div>
-              )}
+              <p className="text-sm leading-relaxed text-muted-foreground">Enter the current code shown in your authenticator app to finish setup.</p>
               {error && <p className="text-sm text-destructive">{error}</p>}
             </div>
           </div>
+          {codes.length > 0 && (
+            <section className="min-w-0 space-y-3 rounded-xl border bg-muted/30 p-4" aria-label="Recovery codes">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Recovery Codes</p>
+                <p className="text-xs leading-relaxed text-muted-foreground">Store these codes somewhere safe. Each code can be used once if you lose access to your authenticator app.</p>
+              </div>
+              <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+                {codes.map((item) => (
+                  <code key={item} className="block min-w-0 rounded-md border bg-background px-3 py-2 text-center font-mono text-xs whitespace-nowrap">{item}</code>
+                ))}
+              </div>
+            </section>
+          )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setSetupOpen(false)}>Close</Button>
             <Button type="button" onClick={confirmSetup} disabled={saving || code.trim().length < 6}>

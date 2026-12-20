@@ -55,7 +55,7 @@ export default function AdminWorkJobsPage() {
   const searchParams = useSearchParams();
   const [response, setResponse] = useState<WorkJobCollection | null>(null);
   const [loading, setLoading] = useState(true);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(() => searchParams.has("status") || searchParams.has("date_from"));
   const [search, setSearch] = useState(searchParams.get("search") ?? "");
 
   const filters = useMemo(

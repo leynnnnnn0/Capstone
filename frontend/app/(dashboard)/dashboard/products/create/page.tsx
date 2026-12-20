@@ -24,7 +24,7 @@ export default function CreateProductPage() {
   if (error) return <ProductErrorState message={error} />;
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-[1440px] space-y-8">
       <AdminPageHeader
         backHref="/dashboard/products"
         backLabel="Back to products"

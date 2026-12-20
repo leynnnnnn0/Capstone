@@ -360,6 +360,7 @@ class WorkJobService
         $this->ensureCanTransition($workJob, WorkJobStatus::Completed);
         DB::transaction(function () use ($workJob, $actor, $remarks) {
             $workJob->update(['status' => WorkJobStatus::Completed]);
+            $this->warrantyService->issueForCompletedWorkJob($workJob->fresh(), $actor);
 
             $workJob->remarks()->create([
                 'user_id' => $actor->id,
@@ -367,8 +368,6 @@ class WorkJobService
                 'message' => $remarks ?: 'Work job completed.',
             ]);
         });
-
-        $this->warrantyService->issueForCompletedWorkJob($workJob->fresh(), $actor);
 
         $workJob = $workJob->fresh()->load($this->relations());
         WorkJobChanged::dispatch($workJob, WorkJobStatus::Completed->value, $remarks ?: 'Work job completed.', $actor);

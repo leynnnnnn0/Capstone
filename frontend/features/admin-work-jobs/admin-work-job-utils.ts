@@ -5,6 +5,10 @@ import type { AdminBackJobReason, AdminWorkJob, AdminWorkJobForm, AdminWorkJobSt
 export const adminWorkJobStatusOptions = [
   { value: "all", label: "All statuses" },
   { value: "active", label: "Active" },
+  { value: "today", label: "Scheduled today" },
+  { value: "upcoming", label: "Upcoming" },
+  { value: "ongoing", label: "Confirmed through in progress" },
+  { value: "open", label: "Open" },
   ...customerStatusOptions,
 ];
 
