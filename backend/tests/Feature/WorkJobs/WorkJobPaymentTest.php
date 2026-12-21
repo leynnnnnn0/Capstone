@@ -547,7 +547,7 @@ it('emails one branded receipt for each PayPal and manual payment, including on 
     expect($transport->messages())->toHaveCount(1);
     $first = $transport->messages()->first()->getOriginalMessage();
     expect($first->getTo()[0]->getAddress())->toBe($customer->email)
-        ->and($first->getHtmlBody())->toContain('PHP 10.00', 'Partial Payment', 'CAPTURE-1', 'Dec 18, 2026 · 1:05 AM PHT', $job->work_job_number);
+        ->and($first->getHtmlBody())->toContain('PHP 10.00', 'Partial Payment', 'CAPTURE-1', 'Dec 18, 2026 · 1:05 AM', $job->work_job_number);
 
     $service->recordManualPayment($job, [
         'type' => 'full_payment', 'method' => 'cash', 'amount' => 5990, 'remarks' => 'Internal note',

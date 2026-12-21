@@ -57,8 +57,8 @@ it('queues confirmation email and texts the customer when appointment is confirm
         $mock->shouldReceive('send')->once()->with(
             '+63 912 345 6789',
             Mockery::on(fn ($message) => str_contains($message, 'has been confirmed')
-                && str_contains($message, '09:00')
-                && str_contains($message, '11:00')),
+                && str_contains($message, '9:00 am')
+                && str_contains($message, '11:00 am')),
         )->andReturn(true);
     });
     $appointment = Appointment::factory()->create([
@@ -95,6 +95,7 @@ it('queues email when appointment is rescheduled', function () use ($appointment
             'appointment_time_from' => '10:00',
             'appointment_time_until' => '12:00',
             'reason' => 'Worker unavailable.',
+            'worker_ids' => $this->workers->pluck('id')->toArray(),
         ]);
 
     Mail::assertQueued(AppointmentRescheduledMail::class, function ($mail) use ($appointment) {

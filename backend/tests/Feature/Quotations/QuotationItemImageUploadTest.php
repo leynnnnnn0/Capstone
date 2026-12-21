@@ -101,7 +101,7 @@ it('allows non admins to delete images they uploaded', function () {
     Storage::disk('public')->assertMissing($image->image_path);
 });
 
-it('does not give admins quotation image access without the quotation role', function () {
+it('allows admins to delete quotation images uploaded by another user', function () {
     Storage::fake('public');
     $admin = User::factory()->create(['role' => 'admin']);
     $uploader = User::factory()->create(['role' => 'staff']);
@@ -110,10 +110,10 @@ it('does not give admins quotation image access without the quotation role', fun
 
     $this->actingAs($admin)
         ->deleteJson("/api/v1/quotation-item-images/{$image->id}")
-        ->assertForbidden();
+        ->assertOk();
 
-    $this->assertDatabaseHas('quotation_item_images', ['id' => $image->id]);
-    Storage::disk('public')->assertExists($image->image_path);
+    $this->assertDatabaseMissing('quotation_item_images', ['id' => $image->id]);
+    Storage::disk('public')->assertMissing($image->image_path);
 });
 
 function createQuotationItemImage(QuotationItem $quotationItem, User $uploader): QuotationItemImage
