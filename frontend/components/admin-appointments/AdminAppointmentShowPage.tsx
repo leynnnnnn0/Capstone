@@ -48,6 +48,7 @@ export default function AdminAppointmentShowPage({ appointmentId }: { appointmen
 
   const isPending = appointment.status === CustomerStatus.Pending;
   const isWorker = hasRole(user, "staff");
+  const needsWorkJob = !isWorker && appointment.status === CustomerStatus.Completed && !appointment.work_job;
   const quotationCanBeDownloaded = ![CustomerStatus.Cancelled, CustomerStatus.NoShow].includes(appointment.status);
   const quotationCanBeSigned = ![CustomerStatus.Cancelled, CustomerStatus.NoShow].includes(appointment.status);
 
@@ -61,7 +62,9 @@ export default function AdminAppointmentShowPage({ appointmentId }: { appointmen
       />
       <AdminDetailTabs
         label="Appointment details"
-        attentionTab={!isWorker && [CustomerStatus.Pending, CustomerStatus.Reopened].includes(appointment.status) ? "schedule" : undefined}
+        attentionTab={needsWorkJob ? "overview" : !isWorker && [CustomerStatus.Pending, CustomerStatus.Reopened].includes(appointment.status) ? "schedule" : undefined}
+        attentionTone={needsWorkJob ? "orange" : "red"}
+        attentionDescription={needsWorkJob ? "Appointment completed. Create a linked work job." : "Action required"}
         tabs={[
           {
             value: "overview",

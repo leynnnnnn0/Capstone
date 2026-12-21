@@ -187,8 +187,8 @@
                             @if($item->pieces > 1) &nbsp;·&nbsp; {{ $item->pieces }} pcs @endif
                         </div>
                     @endif
-                    @if($item->notes)
-                        <div style="color:#aaa; font-style:italic; font-size:9px; margin-top:2px;">{{ $item->notes }}</div>
+                    @if($item->displayNotes())
+                        <div style="color:#aaa; font-style:italic; font-size:9px; margin-top:2px;">{{ $item->displayNotes() }}</div>
                     @endif
                 </td>
                 <td style="border:1px solid #e5e7eb; text-align:center; vertical-align:top; padding:10px 6px; color:#777;">

@@ -54,6 +54,13 @@ export default function AdminWorkJobShowPage({ workJobId }: { workJobId: string 
     CustomerStatus.Completed,
   ].includes(workJob.status);
   const isWorker = hasRole(user, "staff");
+  const jobOpen = !customerTerminalStatuses.includes(workJob.status);
+  const fabricationDone = workJob.fabrication.status === "ready_for_installation";
+  const needsFabrication = jobOpen && workJob.fabrication.status !== "not_required" && !fabricationDone;
+  const needsDownPayment = ![CustomerStatus.Cancelled, CustomerStatus.NoShow].includes(workJob.status)
+    && workJob.payment_summary.down_payment_required
+    && !workJob.payment_summary.payment_not_required
+    && workJob.payment_summary.down_payment_remaining_amount > 0;
   const newestRemarks = [...workJob.remarks].sort(
     (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id,
   );
@@ -88,11 +95,13 @@ export default function AdminWorkJobShowPage({ workJobId }: { workJobId: string 
           ...(workJob.fabrication.status !== "not_required" ? [{
             value: "fabrication",
             label: "Fabrication",
+            attention: needsFabrication ? { tone: "orange" as const, description: "Fabrication is not completed. Update fabrication progress." } : undefined,
             content: <AdminWorkJobFabricationCard workJob={workJob} onUpdated={setWorkJob} canManage />,
           }] : []),
           {
             value: "status",
             label: "Status",
+            attention: jobOpen && fabricationDone ? { tone: "yellow", description: "Fabrication is completed. Update the work job status for the next step." } : undefined,
             content: <AdminWorkJobStatusActions workJob={workJob} onUpdated={setWorkJob} />,
           },
           {
@@ -110,6 +119,7 @@ export default function AdminWorkJobShowPage({ workJobId }: { workJobId: string 
           {
             value: "billing",
             label: "Billing",
+            attention: needsDownPayment ? { tone: "red", description: "Required down payment is still unpaid or partially paid." } : undefined,
             content: (
               <>
                 <AdminWorkJobChargesCard

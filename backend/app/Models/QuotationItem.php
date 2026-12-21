@@ -28,6 +28,36 @@ class QuotationItem extends Model implements AuditableContract
         'notes',
     ];
 
+    public static function withoutArEstimate(?string $notes): ?string
+    {
+        if ($notes === null) {
+            return null;
+        }
+
+        $cleaned = preg_replace(
+            '/AR measurement estimate\.(?:\s*Segments:\s*[\d.,]+cm(?:\s*\+\s*[\d.,]+cm)*\.)?(?:\s*Height:\s*[\d.,]+cm\.)?/i',
+            '',
+            $notes
+        );
+
+        return trim($cleaned) === '' ? null : trim($cleaned);
+    }
+
+    public function displayNotes(): ?string
+    {
+        $notes = $this->notes;
+        if (! $notes || stripos($notes, 'AR measurement estimate.') === false) {
+            return $notes;
+        }
+
+        $quotation = $this->quotation;
+        $completed = $quotation?->appointment?->status === \App\Enums\AppointmentStatus::Completed;
+        $updated = $quotation?->created_at && $quotation?->updated_at
+            && $quotation->updated_at->greaterThan($quotation->created_at);
+
+        return $completed || $updated ? self::withoutArEstimate($notes) : $notes;
+    }
+
     public function options()
     {
         return $this->hasMany(QuotationItemOption::class);

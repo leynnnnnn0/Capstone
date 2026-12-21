@@ -50,6 +50,11 @@ class QuotationService
             ]);
 
             $quotation->quotation_items()->delete();
+            $data['items'] = array_map(function (array $item) {
+                $item['notes'] = QuotationItem::withoutArEstimate($item['notes'] ?? null);
+
+                return $item;
+            }, $data['items']);
             $this->syncItems($quotation, $data['items']);
 
             return $quotation->load([

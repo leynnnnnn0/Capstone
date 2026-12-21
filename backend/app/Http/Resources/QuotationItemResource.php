@@ -23,7 +23,7 @@ class QuotationItemResource extends JsonResource
             'options_amount'   => $this->options_amount,
             'total_amount'     => $this->total_amount,
             'status'           => $this->status,
-            'notes'            => $this->notes,
+            'notes'            => $this->resource->displayNotes(),
             'product'          => new ProductResource($this->whenLoaded('product')),
 
             'options' => QuotationItemOptionResource::collection(
