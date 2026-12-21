@@ -141,9 +141,9 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
               className="staff-review-metric cursor-pointer"
               title="Pending Review"
               value={metrics.pendingAppointments.toString()}
-              description="awaiting admin confirmation"
+              description="pending appointment requests"
               icon={Clock3}
-              tooltip="Appointment requests waiting for review."
+              tooltip="All appointments marked Pending, including requests without a scheduled date."
             />
             <div className="grid grid-cols-2 gap-3">
               <MetricCard
@@ -152,7 +152,7 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
                 value={metrics.todayAppointments.toString()}
                 description="appointments scheduled today"
                 icon={CalendarCheck}
-                tooltip="Appointments scheduled for today."
+                tooltip="All appointments scheduled for today, regardless of status."
               />
               <MetricCard
                 href="/dashboard/work-jobs?status=today"
@@ -160,23 +160,23 @@ export default function AdminDashboardPage({ firstName }: { firstName?: string }
                 value={metrics.todayWorkJobs.toString()}
                 description="scheduled field work"
                 icon={Wrench}
-                tooltip="Work jobs scheduled for today."
+                tooltip="All work jobs scheduled for today, regardless of status."
               />
               <MetricCard
                 href="/dashboard/appointments?status=open"
                 title="Open Appointments"
                 value={metrics.openAppointments.toString()}
-                description="active customer bookings"
+                description="includes pending requests"
                 icon={ClipboardList}
-                tooltip="Appointments that are not completed, cancelled, or marked no show."
+                tooltip="Includes Pending, Confirmed, Rescheduled, On the Way, In Progress, and Reopened appointments across all dates."
               />
               <MetricCard
                 href="/dashboard/appointments?status=missed"
                 title="No Show / Cancelled"
                 value={metrics.serviceRisks.toString()}
-                description="Bookings needing follow-up"
+                description="missed or cancelled bookings"
                 icon={TriangleAlert}
-                tooltip="Cancelled and no-show appointments that may need admin review."
+                tooltip="All appointments marked No Show or Cancelled, regardless of date."
               />
             </div>
           </TooltipProvider>
@@ -474,7 +474,8 @@ function buildMetrics(appointments: AdminAppointment[], workJobs: AdminWorkJob[]
       .slice(0, 5),
     activeWorkJobs: workJobs
       .filter((item) => !["cancelled", "no_show", "completed"].includes(item.status))
-      .sort((a, b) => `${a.scheduled_date ?? ""} ${a.scheduled_time_from ?? ""}`.localeCompare(`${b.scheduled_date ?? ""} ${b.scheduled_time_from ?? ""}`)),
+      .sort((a, b) => `${a.scheduled_date ?? ""} ${a.scheduled_time_from ?? ""}`.localeCompare(`${b.scheduled_date ?? ""} ${b.scheduled_time_from ?? ""}`))
+      .slice(0, 5),
     serviceMix: serviceMix(appointments),
   };
 }

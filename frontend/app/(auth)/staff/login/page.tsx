@@ -4,7 +4,7 @@ import { FormEvent, Suspense, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, CheckCircle2, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { ShimmerImage } from "@/components/ui/shimmer-image";
@@ -187,7 +187,7 @@ function StaffLoginForm() {
             )}
 
             {challengeId ? (
-              <form onSubmit={handleTwoFactorSubmit} className="mt-8 space-y-5">
+              <form key="two-factor" onSubmit={handleTwoFactorSubmit} className="mt-8 space-y-5">
                 <div className="space-y-2">
                   <Label htmlFor="code" className="text-sm font-semibold text-[#26394d]">Authentication code</Label>
                   <div className="relative">
@@ -207,7 +207,7 @@ function StaffLoginForm() {
                 </Button>
               </form>
             ) : (
-              <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+              <form key="credentials" onSubmit={handleSubmit} className="mt-8 space-y-5">
                 <div className="space-y-2">
                   <Label htmlFor="email" className="text-sm font-semibold text-[#26394d]">Email address</Label>
                   <div className="relative">

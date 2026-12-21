@@ -305,22 +305,23 @@ export default function AdminSalesPage() {
         </Card>
       </section>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
-        <Card>
+      <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
+        <Card className="flex flex-col">
           <SalesPanelHeading title="Payment Methods" description="Revenue split by payment channel." icon={WalletCards} />
-          <CardContent>
-            <div className="rounded-md bg-muted/30 p-3 sm:p-4">
+          <CardContent className="flex flex-1 flex-col">
+            <div className="flex flex-1 flex-col rounded-md bg-muted/30 p-3 sm:p-4">
               {loading ? <ChartLoading /> : report?.charts.payment_methods.length ? (
-                <div className="grid grid-cols-1 gap-3">
-                <ChartContainer config={methodChartConfig} className="h-[200px] w-full sm:h-[220px]">
+                <div className="flex flex-1 flex-col gap-3">
+                <div className="relative min-h-[240px] flex-1">
+                <ChartContainer config={methodChartConfig} className="absolute inset-0 h-full w-full aspect-auto">
                   <PieChart>
                     <Tooltip content={<ChartTooltipContent />} />
                     <Pie
                       data={report.charts.payment_methods}
                       dataKey="value"
                       nameKey="method"
-                      innerRadius={46}
-                      outerRadius={76}
+                      innerRadius="55%"
+                      outerRadius="85%"
                       paddingAngle={2}
                     >
                       {report.charts.payment_methods.map((item, index) => (
@@ -329,6 +330,7 @@ export default function AdminSalesPage() {
                     </Pie>
                   </PieChart>
                 </ChartContainer>
+                </div>
                 <BreakdownLegend data={report.charts.payment_methods} labelKey="method" />
                 </div>
               ) : (

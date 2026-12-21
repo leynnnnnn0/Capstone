@@ -87,7 +87,7 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
             value={metrics.upcomingAppointments.length}
             description="Assigned inspections ahead"
             icon={CalendarCheck}
-            tooltip="Confirmed assigned appointments scheduled today or later."
+            tooltip="Your confirmed appointments scheduled for today or later."
             tone="blue"
             className="staff-lead-metric h-full"
             style={{ backgroundColor: "#f16f1b", backgroundImage: "none", borderColor: "#d75c10" }}
@@ -98,7 +98,7 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
             value={metrics.upcomingWorkJobs.length}
             description="Scheduled installation jobs"
             icon={BriefcaseBusiness}
-            tooltip="Confirmed or rescheduled assigned work jobs scheduled today or later."
+            tooltip="Your confirmed or rescheduled work jobs scheduled for today or later."
             tone="blue"
             className="staff-lead-metric h-full"
             style={{ backgroundColor: "#f16f1b", backgroundImage: "none", borderColor: "#d75c10" }}
@@ -111,7 +111,7 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
             value={metrics.activeAppointments}
             description="Unfinished assigned inspections"
             icon={CalendarCheck}
-            tooltip="Assigned confirmed, rescheduled, on-the-way, and in-progress appointments, including overdue schedules."
+            tooltip="Your appointments marked Confirmed, Rescheduled, On the Way, or In Progress, including overdue appointments."
             tone="mist"
           />
           <MetricCard
@@ -120,7 +120,7 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
             value={metrics.activeWorkJobs}
             description="Unfinished assigned jobs"
             icon={BriefcaseBusiness}
-            tooltip="Assigned confirmed, rescheduled, on-the-way, and in-progress work jobs, including overdue schedules."
+            tooltip="Your work jobs marked Confirmed, Rescheduled, On the Way, or In Progress, including overdue jobs."
             tone="mist"
           />
           <MetricCard
@@ -129,7 +129,7 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
             value={metrics.finishedAppointments}
             description="Completed inspections"
             icon={CheckCircle2}
-            tooltip="Assigned appointments marked completed."
+            tooltip="All appointments assigned to you and marked Completed, regardless of date."
             tone="light"
           />
           <MetricCard
@@ -138,7 +138,7 @@ export default function WorkerDashboardPage({ user }: { user: User | null }) {
             value={metrics.finishedWorkJobs}
             description="Completed jobs"
             icon={ClipboardList}
-            tooltip="Assigned work jobs marked completed."
+            tooltip="All work jobs assigned to you and marked Completed, regardless of date."
             tone="slate"
           />
           </div>

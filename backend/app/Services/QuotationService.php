@@ -21,7 +21,7 @@ class QuotationService
                 'charges'        => $data['charges'] ?? [],
                 'discount'       => $data['discount'] ?? 0,
                 'expires_at'     => $data['expires_at'] ?? null,
-            ]);
+        ]);
 
             $this->syncItems($quotation, $data['items']);
 
