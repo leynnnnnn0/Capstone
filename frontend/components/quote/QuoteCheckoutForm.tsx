@@ -6,6 +6,7 @@ import { useState } from "react";
 import type React from "react";
 
 import PrivacyAcknowledgement from "@/components/privacy/PrivacyAcknowledgement";
+import CheckoutItemEditor from "@/components/quote/CheckoutItemEditor";
 import BookingScheduleFields from "@/components/booking/BookingScheduleFields";
 import DisabledSubmitTooltip from "@/components/form/DisabledSubmitTooltip";
 import NameInput from "@/components/form/NameInput";
@@ -70,11 +71,13 @@ function createDefaultForm(): QuoteCheckoutFields {
 export default function QuoteCheckoutForm({
   cart,
   onRemove,
+  onUpdate,
   onBack,
   onSuccess,
 }: {
   cart: QuoteCartItem[];
   onRemove: (id: string) => void;
+  onUpdate: (item: QuoteCartItem) => void;
   onBack: () => void;
   onSuccess: () => void;
 }) {
@@ -85,9 +88,12 @@ export default function QuoteCheckoutForm({
   const [submitted, setSubmitted] = useState<AppointmentQuoteResponse | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingCheckout, setPendingCheckout] = useState<QuoteCheckoutFields | null>(null);
+  const [editingItemIds, setEditingItemIds] = useState<string[]>([]);
   const total = quoteTotal(cart);
   const submitDisabledReason = submitting
     ? "Your quote request is being submitted."
+    : editingItemIds.some((id) => cart.some((item) => item.id === id))
+      ? "Save or cancel your item changes before submitting."
     : !data.consent
       ? "Please agree to be contacted before submitting your quote request."
       : !privacyAcknowledged
@@ -109,6 +115,7 @@ export default function QuoteCheckoutForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitDisabledReason) return;
     if (!privacyAcknowledged) return;
 
     const parsed = parseQuoteCheckout(data);
@@ -354,7 +361,15 @@ export default function QuoteCheckoutForm({
           </div>
 
           <div className="flex flex-col gap-4">
-            <QuoteSummary cart={cart} total={total} onRemove={onRemove} />
+            <QuoteSummary
+              cart={cart}
+              total={total}
+              onRemove={onRemove}
+              onUpdate={onUpdate}
+              onEditingChange={(id, editing) => setEditingItemIds((current) =>
+                editing ? [...new Set([...current, id])] : current.filter((entry) => entry !== id)
+              )}
+            />
 
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
               <p className="mb-4 text-[10px] font-bold uppercase tracking-widest text-slate-400">
@@ -387,9 +402,10 @@ export default function QuoteCheckoutForm({
           <AlertDialogHeader>
             <AlertDialogTitle>Submit this quote request?</AlertDialogTitle>
             <AlertDialogDescription>
-              We will send your selected items and contact details to the SOG team
-              so they can schedule your free inspection. The displayed amount is
-              not final and is still subject to approval after ocular checking.
+              Please check that your selected items, contact details, and address
+              are correct. After you submit, we’ll send you an email with
+              instructions to confirm your appointment. Please check your inbox
+              and spam folder.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -414,10 +430,14 @@ function QuoteSummary({
   cart,
   total,
   onRemove,
+  onUpdate,
+  onEditingChange,
 }: {
   cart: QuoteCartItem[];
   total: number;
   onRemove: (id: string) => void;
+  onUpdate: (item: QuoteCartItem) => void;
+  onEditingChange: (id: string, editing: boolean) => void;
 }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
@@ -425,7 +445,8 @@ function QuoteSummary({
         Order Summary
       </p>
       {cart.map((item) => (
-        <div key={item.id} className="flex items-start justify-between border-b border-slate-50 py-3 last:border-0">
+        <div key={item.id} className="border-b border-slate-50 py-3 last:border-0">
+        <div className="flex items-start justify-between">
           <div className="min-w-0 flex-1 pr-3">
             <p className="text-[13px] font-bold text-slate-900">{item.product.name}</p>
             {item.size_mode === "standard" && item.variant ? (
@@ -460,6 +481,12 @@ function QuoteSummary({
               Remove
             </button>
           </div>
+        </div>
+        <CheckoutItemEditor
+          item={item}
+          onSave={onUpdate}
+          onEditingChange={(editing) => onEditingChange(item.id, editing)}
+        />
         </div>
       ))}
       <div className="mt-2 flex items-baseline justify-between border-t-2 border-slate-100 pt-4">

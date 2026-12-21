@@ -160,6 +160,7 @@ export default function GetQuotePage() {
         ) : showCheckout ? (
           <QuoteCheckoutForm
             cart={cart}
+            onUpdate={(item) => setCart((current) => current.map((entry) => entry.id === item.id ? item : entry))}
             onRemove={removeCartItem}
             onBack={() => setShowCheckout(false)}
             onSuccess={() => {
