@@ -37,10 +37,10 @@ enum WorkJobStatus: string
             self::Rescheduled => in_array($next, [self::Confirmed, self::Rescheduled, self::OnTheWay, self::Cancelled, self::NoShow], true),
             self::OnTheWay    => in_array($next, [self::InProgress, self::Cancelled, self::NoShow], true),
             self::InProgress  => in_array($next, [self::Completed], true),
-            self::Cancelled   => in_array($next, [self::Reopened], true),
+            self::Cancelled,
+            self::NoShow      => in_array($next, [self::Reopened], true),
             self::Reopened    => in_array($next, [self::Confirmed, self::Cancelled], true),
-            self::Completed,
-            self::NoShow      => false,
+            self::Completed   => false,
         };
     }
 }

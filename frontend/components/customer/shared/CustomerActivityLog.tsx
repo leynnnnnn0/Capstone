@@ -23,9 +23,12 @@ export default function CustomerActivityLog({
   emptyDescription?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const newestRemarks = [...remarks].sort(
+    (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id,
+  );
 
   const hasMore = remarks.length > INITIAL_VISIBLE;
-  const visibleRemarks = expanded ? remarks : remarks.slice(0, INITIAL_VISIBLE);
+  const visibleRemarks = expanded ? newestRemarks : newestRemarks.slice(0, INITIAL_VISIBLE);
   const hiddenCount = remarks.length - INITIAL_VISIBLE;
 
   return (

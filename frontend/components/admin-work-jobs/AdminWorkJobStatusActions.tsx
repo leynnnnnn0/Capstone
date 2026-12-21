@@ -58,7 +58,7 @@ export default function AdminWorkJobStatusActions({
     CustomerStatus.Rescheduled,
     CustomerStatus.OnTheWay,
   ].includes(workJob.status);
-  const canReopen = workJob.status === CustomerStatus.Cancelled;
+  const canReopen = [CustomerStatus.Cancelled, CustomerStatus.NoShow].includes(workJob.status);
   const canMarkNoShow = [
     CustomerStatus.OnTheWay,
   ].includes(workJob.status);
@@ -157,7 +157,7 @@ export default function AdminWorkJobStatusActions({
               {action === "cancel"
                 ? "This will cancel the work job."
                 : action === "reopen"
-                  ? "This will reopen the work job after an incorrect cancellation."
+                  ? "This will reopen the work job so it can be scheduled and confirmed again."
                   : action === "no_show"
                     ? "Use this when the work job visit could not proceed because the customer was unavailable."
                     : `This will update ${workJob.work_job_number}.`}

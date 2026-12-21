@@ -53,7 +53,7 @@ export default function Booking() {
   const [errors, setErrors] = useState<BookingFormErrors>({});
   const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
   const [processing, setProcessing] = useState(false);
-  const [success, setSuccess] = useState("");
+  const [success, setSuccess] = useState<{ appointmentNumber: string; email: string } | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingBooking, setPendingBooking] = useState<BookingForm | null>(null);
   const prefersReducedMotion = useReducedMotion();
@@ -101,7 +101,7 @@ export default function Booking() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSuccess("");
+    setSuccess(null);
     if (!privacyAcknowledged) return;
 
     const parsed = validateBookingForm(data);
@@ -121,13 +121,13 @@ export default function Booking() {
     setErrors({});
 
     try {
-      await api("/api/v1/appointments", {
+      const response = await api<{ data: { appointment_number: string } }>("/api/v1/appointments", {
         method: "POST",
         skipAuth: true,
         body: JSON.stringify(pendingBooking),
       });
-      setSuccess("Appointment booked successfully. We will contact you soon.");
-      toast.success("Appointment booked successfully.");
+      setSuccess({ appointmentNumber: response.data.appointment_number, email: pendingBooking.email });
+      toast.success("Appointment request submitted. Check your email to confirm.");
       setData(createInitialBookingForm());
       setFormResetKey((current) => current + 1);
       setPrivacyAcknowledged(false);
@@ -249,12 +249,18 @@ export default function Booking() {
 
             {success && (
               <motion.div
+                role="status"
                 initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-xs font-medium text-green-700"
               >
-                {success}
+                <p>Appointment number <strong>{success.appointmentNumber}</strong></p>
+                <p className="mt-2 leading-relaxed">
+                  We’ve sent an email to {success.email}. Please open it and
+                  follow the instructions to confirm your appointment. Check your
+                  spam folder if you don’t see it.
+                </p>
               </motion.div>
             )}
           </AnimatePresence>

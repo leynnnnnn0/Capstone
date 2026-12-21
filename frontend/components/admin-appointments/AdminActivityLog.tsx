@@ -16,6 +16,9 @@ export default function AdminActivityLog({
   remarks: CustomerRemark[];
   emptyDescription?: string;
 }) {
+  const newestRemarks = [...remarks].sort(
+    (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id,
+  );
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-5">
@@ -32,7 +35,7 @@ export default function AdminActivityLog({
         </div>
       ) : (
         <ol className="relative ml-2 space-y-0 border-l border-slate-200">
-          {remarks.map((remark) => {
+          {newestRemarks.map((remark) => {
             const style = activityStatusStyles[remark.action] ?? {
               dot: "bg-slate-400",
               badge: "bg-slate-600 text-white",

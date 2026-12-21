@@ -168,6 +168,52 @@ it('reopens a cancelled work job', function () {
     expect($workJob->fresh()->status)->toBe(WorkJobStatus::Reopened);
 });
 
+it('allows management to reopen a no show work job without replacing its details', function (string $role) {
+    $user = User::factory()->create(['role' => $role]);
+    $workJob = WorkJob::factory()->create([
+        'status' => WorkJobStatus::NoShow,
+        'fabrication_status' => FabricationStatus::ReadyForInstallation,
+    ]);
+    $workJob->remarks()->create([
+        'user_id' => $user->id,
+        'action' => 'no_show',
+        'message' => 'Customer was unavailable.',
+    ]);
+    $before = $workJob->getAttributes();
+
+    $this->actingAs($user)
+        ->patchJson("/api/v1/work-jobs/{$workJob->id}/reopen", [
+            'remarks' => 'Customer requested another visit.',
+        ])
+        ->assertOk()
+        ->assertJsonPath('data.status', WorkJobStatus::Reopened->value);
+
+    $workJob->refresh();
+    foreach (['work_job_number', 'quotation_id', 'scheduled_date', 'scheduled_time_from', 'fabrication_status'] as $field) {
+        expect($workJob->getRawOriginal($field))->toBe($before[$field]);
+    }
+    expect($workJob->remarks()->where('action', 'no_show')->exists())->toBeTrue();
+    expect($workJob->remarks()->where('action', 'reopened')->where('message', 'Customer requested another visit.')->exists())->toBeTrue();
+})->with(['admin', 'owner']);
+
+it('prevents staff from reopening no show work jobs', function () {
+    $worker = User::factory()->create(['role' => 'staff']);
+    $workJob = WorkJob::factory()->create(['status' => WorkJobStatus::NoShow]);
+    $workJob->workers()->attach($worker);
+    $this->actingAs($worker)
+        ->patchJson("/api/v1/work-jobs/{$workJob->id}/reopen")
+        ->assertForbidden();
+    expect($workJob->fresh()->status)->toBe(WorkJobStatus::NoShow);
+});
+
+it('prevents reopening completed work jobs', function () {
+    $workJob = WorkJob::factory()->completed()->create();
+    $this->actingAs($this->admin)
+        ->patchJson("/api/v1/work-jobs/{$workJob->id}/reopen")
+        ->assertUnprocessable();
+    expect($workJob->fresh()->status)->toBe(WorkJobStatus::Completed);
+});
+
 it('cannot cancel a completed work job', function () {
     $workJob = WorkJob::factory()->completed()->create();
 

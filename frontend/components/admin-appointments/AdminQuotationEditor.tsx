@@ -74,9 +74,6 @@ export default function AdminQuotationEditor({
       .then((activeProducts) => {
         if (cancelled) return;
 
-        // Read the latest saved quotation when the sheet opens, but don't
-        // reinitialize the user's draft when a background refresh replaces
-        // the appointment object while the sheet is already open.
         const currentAppointment = appointmentRef.current;
         const quotedProducts = currentAppointment.quotation?.items
           .map((item) => item.product)
