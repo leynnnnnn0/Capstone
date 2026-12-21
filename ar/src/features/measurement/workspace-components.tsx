@@ -31,11 +31,28 @@ export function V2DimensionControl({
   label,
   value,
   onChange,
+  min = 20,
+  max = 600,
 }: {
   label: string;
   value: number;
   onChange: (value: number) => void;
+  min?: number;
+  max?: number;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(String(value));
+
+  const applyValue = (next: number) => {
+    const bounded = Math.min(max, Math.max(min, Math.round(next)));
+    onChange(bounded);
+  };
+  const commit = () => {
+    const next = Number(draft);
+    if (draft.trim() && Number.isFinite(next)) applyValue(next);
+    setEditing(false);
+  };
+
   return (
     <div className="v2-dimension-control">
       <span>{label}</span>
@@ -45,17 +62,48 @@ export function V2DimensionControl({
           variant="ghost"
           size="icon"
           aria-label={`Decrease ${label}`}
-          onClick={() => onChange(Math.max(5, value - 5))}
+          disabled={value <= min}
+          onClick={() => applyValue(value - 5)}
         >
           <Minus className="size-4" />
         </Button>
-        <strong>{value} cm</strong>
+        <div className="v2-dimension-input">
+          <input
+            type="number"
+            inputMode="numeric"
+            aria-label={`${label} in centimeters`}
+            min={min}
+            max={max}
+            step={1}
+            value={editing ? draft : String(value)}
+            onFocus={(event) => {
+              setDraft(String(value));
+              setEditing(true);
+              event.currentTarget.select();
+            }}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={commit}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                event.currentTarget.blur();
+              }
+              if (event.key === "Escape") {
+                event.preventDefault();
+                setDraft(String(value));
+                setEditing(false);
+              }
+            }}
+          />
+          <span aria-hidden="true">cm</span>
+        </div>
         <Button
           type="button"
           variant="ghost"
           size="icon"
           aria-label={`Increase ${label}`}
-          onClick={() => onChange(value + 5)}
+          disabled={value >= max}
+          onClick={() => applyValue(value + 5)}
         >
           <Plus className="size-4" />
         </Button>

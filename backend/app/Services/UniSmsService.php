@@ -33,6 +33,6 @@ class UniSmsService
             return false;
         }
 
-        return false;
+        return true;
     }
 }

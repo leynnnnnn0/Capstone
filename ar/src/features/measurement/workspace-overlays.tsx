@@ -233,6 +233,7 @@ export function PlacementEditor({
   return (
     <section
       className="v2-size-panel"
+      aria-label={`Adjust ${modelLabel}`}
       data-xr-ui="true"
       onPointerDown={onPointerDown}
     >
@@ -247,27 +248,14 @@ export function PlacementEditor({
           Add New Product
         </button>
       </div>
-      <div className="v2-size-panel-header">
-        <div>
-          <small>{guided ? object.captureConfidence === "none" ? "Estimated placement" : "Adjust product" : "Glass"}</small>
-          <strong>{modelLabel}</strong>
-        </div>
-        <span>
-          {object.dimensions.segmentsCm[0]}x{object.dimensions.heightCm} cm
-        </span>
-      </div>
       {guided && (
-        <>
-          <p className="v2-editor-help">
-            In and Out move the model {V2_NUDGE_METERS * 100} cm per tap.
-          </p>
           <div className="v2-transform-grid v2-depth-controls" role="group" aria-label="Move model in or out">
             {depthControls}
           </div>
-        </>
       )}
       <V2DimensionControl
         label="Height"
+        max={400}
         value={object.dimensions.heightCm}
         onChange={(heightCm) => onDimensionsChange(object.id, { heightCm })}
       />

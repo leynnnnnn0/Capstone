@@ -18,21 +18,16 @@ import {
   ModelCatalogPanel,
 } from "./workspace-components";
 import type { V2PlacedObject } from "./workspace-types";
-import type {
-  QuoteDraftSaveState,
-  SummaryQuoteItem,
-} from "./workspace-types";
+import type { SummaryQuoteItem } from "./workspace-types";
 
 interface QuoteSummaryDrawerProps {
   open: boolean;
   items: SummaryQuoteItem[];
   estimatedTotal: number;
-  draftState: QuoteDraftSaveState;
   onOpenChange: (open: boolean) => void;
   onPointerDown: () => void;
   onEditItem: (id: number) => void;
   onRemoveItem: (id: number) => void;
-  onSaveDraft: () => void;
   onProceed: () => void;
 }
 
@@ -40,12 +35,10 @@ export function QuoteSummaryDrawer({
   open,
   items,
   estimatedTotal,
-  draftState,
   onOpenChange,
   onPointerDown,
   onEditItem,
   onRemoveItem,
-  onSaveDraft,
   onProceed,
 }: QuoteSummaryDrawerProps) {
   return (
@@ -126,48 +119,6 @@ export function QuoteSummaryDrawer({
             <strong>Estimated Total</strong>
             <span>{formatQuoteCurrency(estimatedTotal)}</span>
           </div>
-
-          <section className="measurement-save-panel" aria-labelledby="quote-save-title">
-            <div className="measurement-save-heading">
-              <BookmarkCheck className="size-5" aria-hidden="true" />
-              <div>
-                <strong id="quote-save-title">Save quotation</strong>
-                <span>Keep this draft on this device</span>
-              </div>
-            </div>
-
-            <p className="measurement-save-disclaimer">
-              Save the selected products and AR measurements so you can return
-              later without measuring everything again.
-            </p>
-
-            {draftState.phase === "saved" && (
-              <p className="measurement-save-status is-saved" role="status">
-                Quotation saved with {draftState.itemCount} item
-                {draftState.itemCount === 1 ? "" : "s"}. You can safely exit and
-                return later.
-              </p>
-            )}
-
-            {draftState.phase === "error" && (
-              <p className="measurement-save-status is-error" role="alert">
-                {draftState.message}
-              </p>
-            )}
-
-            <Button
-              type="button"
-              variant="outline"
-              className="measurement-save-button"
-              onClick={onSaveDraft}
-              disabled={items.length === 0}
-            >
-              <BookmarkCheck className="size-4" aria-hidden="true" />
-              {draftState.phase === "saved"
-                ? "Quotation saved"
-                : "Save quotation"}
-            </Button>
-          </section>
 
           <div className="summary-actions">
             <Button type="button" onClick={onProceed} disabled={items.length === 0}>

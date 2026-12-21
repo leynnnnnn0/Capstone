@@ -430,7 +430,6 @@ export default function App() {
     estimatedTotal: summaryEstimatedTotal,
     addModel: addQuoteModel,
     transferItems: getQuoteTransferItems,
-    draftState: quoteDraftState,
     saveDraft: saveQuoteDraft,
     clearDraft: clearQuoteDraft,
     removeManualItem: removeManualQuoteItem,
@@ -2272,15 +2271,10 @@ export default function App() {
           open={summaryOpen}
           items={summaryQuoteItems}
           estimatedTotal={summaryEstimatedTotal}
-          draftState={quoteDraftState}
           onOpenChange={setSummaryOpen}
           onPointerDown={markUiInteraction}
           onEditItem={editSummaryItem}
           onRemoveItem={removeSummaryItem}
-          onSaveDraft={() => {
-            markUiInteraction();
-            saveQuoteDraft();
-          }}
           onProceed={proceedToQuoteRequest}
         />
 
