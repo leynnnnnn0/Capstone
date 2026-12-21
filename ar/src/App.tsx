@@ -46,6 +46,8 @@ import {
   defaultV2DimensionsForModel,
   formatV2Dimensions,
   normalizeV2Dimensions,
+  pickPlacement,
+  copyPlacementSettings,
   stabilizeSurface,
   syncObjectAnchorRelativeMatrix,
   v3DragDistancePerPixel,
@@ -122,7 +124,7 @@ export default function App() {
   // causing rerenders every animation frame.
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
-  const placementGestureLayerRef = useRef<HTMLDivElement | null>(null);
+
   const sceneRef = useRef<MeasurementScene | null>(null);
   const sessionRef = useRef<XRSession | null>(null);
   const localSpaceRef = useRef<XRReferenceSpace | null>(null);
@@ -226,12 +228,15 @@ export default function App() {
   const modelCatalogRef = useRef<ModelDefinition[]>(MODEL_CATALOG);
   const flowVersionRef = useRef<FlowVersion>(flowVersion);
   const v2ModeRef = useRef<V2Mode>("place");
-  const v3PinchRef = useRef<{
-    distance: number;
-    widthCm: number;
-    heightCm: number;
-  } | null>(null);
-  const v3DragRef = useRef<{
+  const copyRef = useRef<ReturnType<typeof copyPlacementSettings> | null>(null);
+  const [copying, setCopying] = useState(false);
+  const clearCopy = useCallback(() => {
+    copyRef.current = null;
+    setCopying(false);
+  }, []);
+  const dragRef = useRef<{
+    pointerId: number;
+    target: V2PlacedObject | null;
     startX: number;
     startY: number;
     moved: boolean;
@@ -329,6 +334,10 @@ export default function App() {
       };
     };
 
+    if (copyRef.current) {
+      setPlacementSize(copyRef.current.dimensions);
+      return () => { v2PlacementSizeRef.current = null; };
+    }
     setPlacementSize(defaultV2DimensionsForModel(selectedModel));
     let cancelled = false;
     void loadV2DefaultDimensions(selectedModel).then((dimensions) => {
@@ -339,7 +348,7 @@ export default function App() {
       cancelled = true;
       v2PlacementSizeRef.current = null;
     };
-  }, [isV2, isActive, v2Mode, selectedModel]);
+  }, [isV2, isActive, v2Mode, selectedModel, copying]);
 
   useEffect(() => {
     if (!confirmClear) return;
@@ -504,6 +513,7 @@ export default function App() {
       if (!modelCatalogRef.current.some((catalogModel) => catalogModel.id === model.id)) {
         modelCatalogRef.current = [...modelCatalogRef.current, model];
       }
+      clearCopy();
       selectedModelIdRef.current = model.id;
       selectedTypeRef.current = model.type;
       setSelectedModelId(model.id);
@@ -521,7 +531,7 @@ export default function App() {
           : `${model.label} selected. Measure the shape, then height.`,
       );
     },
-    [],
+    [clearCopy],
   );
 
   const selectCompletedObject = useCallback(
@@ -644,102 +654,25 @@ export default function App() {
   }, [markUiInteraction]);
 
   useEffect(() => {
-    const targets = [canvasRef.current, placementGestureLayerRef.current].filter(
-      (target): target is HTMLCanvasElement | HTMLDivElement => Boolean(target),
+    if (!isV2 || !isActive || !selectedV2Object) return;
+    const { root, dimensions } = selectedV2Object;
+    const half = dimensions.segmentsCm[0] / 200;
+    const height = dimensions.heightCm / 100;
+    const z = dimensions.depthCm / 100 + 0.002;
+    const outline = new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-half, 0, z), new THREE.Vector3(half, 0, z),
+        new THREE.Vector3(half, height, z), new THREE.Vector3(-half, height, z),
+      ]),
+      new THREE.LineBasicMaterial({ color: 0x248aff, depthWrite: false, depthTest: false, transparent: true }),
     );
-    if (targets.length === 0) return;
-
-    const startTouchGesture = (event: TouchEvent) => {
-      if (
-        flowVersionRef.current !== "v2" ||
-        v2ModeRef.current !== "edit" ||
-        !selectedV2Object ||
-        event.touches.length !== 1
-      ) {
-        return;
-      }
-
-      const touch = event.touches.item(0);
-      if (!touch) return;
-
-      v3DragRef.current = {
-        startX: touch.clientX,
-        startY: touch.clientY,
-        moved: false,
-        anchor: selectedV2Object.anchor.clone(),
-        anchorOffset: selectedV2Object.anchorOffset.clone(),
-      };
-      v3PinchRef.current = null;
-      markUiInteraction();
-    };
-
-    const moveTouchGesture = (event: TouchEvent) => {
-      const drag = v3DragRef.current;
-      if (
-        flowVersionRef.current !== "v2" ||
-        v2ModeRef.current !== "edit" ||
-        !selectedV2Object ||
-        event.touches.length !== 1 ||
-        !drag
-      ) {
-        return;
-      }
-
-      const touch = event.touches.item(0);
-      if (!touch) return;
-
-      event.preventDefault();
-      const dx = touch.clientX - drag.startX;
-      const dy = touch.clientY - drag.startY;
-      drag.moved = drag.moved || Math.hypot(dx, dy) > 6;
-      const distancePerPixel = v3DragDistancePerPixel(selectedV2Object);
-      const horizontalMove = selectedV2Object.widthDir
-        .clone()
-        .normalize()
-        .multiplyScalar(dx * distancePerPixel);
-      const verticalMove = selectedV2Object.heightDir
-        .clone()
-        .normalize()
-        .multiplyScalar(-dy * distancePerPixel);
-      const nextOffset = horizontalMove.add(verticalMove);
-
-      updateV2ObjectTransform(selectedV2Object.id, (object) =>
-        object.xrAnchor
-          ? {
-              anchorOffset: drag.anchorOffset.clone().add(nextOffset),
-            }
-          : {
-              anchor: drag.anchor.clone().add(nextOffset),
-            },
-      );
-    };
-
-    const endTouchGesture = () => {
-      v3PinchRef.current = null;
-      v3DragRef.current = null;
-    };
-
-    const startTouchListener: EventListener = (event) =>
-      startTouchGesture(event as TouchEvent);
-    const moveTouchListener: EventListener = (event) =>
-      moveTouchGesture(event as TouchEvent);
-
-    targets.forEach((target) => {
-      target.addEventListener("touchstart", startTouchListener, { passive: true });
-      target.addEventListener("touchmove", moveTouchListener, { passive: false });
-      target.addEventListener("touchend", endTouchGesture);
-      target.addEventListener("touchcancel", endTouchGesture);
-    });
-
+    outline.renderOrder = 1000;
+    root.add(outline);
     return () => {
-      targets.forEach((target) => {
-        target.removeEventListener("touchstart", startTouchListener);
-        target.removeEventListener("touchmove", moveTouchListener);
-        target.removeEventListener("touchend", endTouchGesture);
-        target.removeEventListener("touchcancel", endTouchGesture);
-      });
+      root.remove(outline);
+      disposeObject(outline);
     };
-  }, [isActive, isV2, markUiInteraction, selectedV2Object]);
+  }, [isActive, isV2, selectedV2Object?.root, selectedV2Object?.dimensions]);
 
   /**
    * Start the browser WebXR immersive-ar session.
@@ -1347,6 +1280,7 @@ export default function App() {
     const localSpace = localSpaceRef.current;
     const captureConfidence = confidenceRef.current;
     const selectedModel = findModel(selectedModelIdRef.current);
+    const copy = copyRef.current?.modelId === selectedModel.id ? copyRef.current : null;
     const allowEstimate = flowVersionRef.current === "v2";
     if (!measurementScene || !session || !localSpace) return null;
 
@@ -1368,9 +1302,10 @@ export default function App() {
       return null;
     }
     const initialAnchorPoseMatrix = xrAnchor ? hitPoseMatrix ?? null : null;
-    const dimensions = await loadV2DefaultDimensions(selectedModel);
+    const dimensions = copy?.dimensions ?? await loadV2DefaultDimensions(selectedModel);
+    if (copy) axes = copy;
 
-    if (session !== sessionRef.current) {
+    if (session !== sessionRef.current || (copy && copyRef.current !== copy)) {
       xrAnchor?.delete?.();
       return null;
     }
@@ -1392,6 +1327,7 @@ export default function App() {
     root.updateMatrix();
 
     const object: V2PlacedObject = {
+      locked: false,
       id: nextV2ObjectIdRef.current,
       type: selectedModel.type,
       modelId: selectedModel.id,
@@ -1418,6 +1354,7 @@ export default function App() {
     setV2Objects(v2ObjectsRef.current);
     selectedV2ObjectIdRef.current = object.id;
     setSelectedV2ObjectId(object.id);
+    clearCopy();
     setV2Mode("edit");
     if (xrAnchor) {
       updateAnchorTrackingState("anchored");
@@ -1511,7 +1448,7 @@ export default function App() {
     const measurementScene = sceneRef.current;
     const currentObject = v2ObjectsRef.current.find((object) => object.id === objectId);
 
-    if (!measurementScene || !currentObject) return;
+    if (!measurementScene || !currentObject || currentObject.locked) return;
 
     ignorePlacementUntilRef.current = performance.now() + 700;
     const edited = normalizeV2Dimensions({ ...currentObject.dimensions, ...patch });
@@ -1561,7 +1498,7 @@ export default function App() {
     >,
   ) => {
     const currentObject = v2ObjectsRef.current.find((object) => object.id === objectId);
-    if (!currentObject) return;
+    if (!currentObject || currentObject.locked) return;
 
     ignorePlacementUntilRef.current = performance.now() + 700;
     const nextTransform = transform(currentObject);
@@ -1616,16 +1553,40 @@ export default function App() {
   };
 
   const selectV2Object = (object: V2PlacedObject) => {
+    clearCopy();
+    if (v2ModeRef.current !== "edit") setV2Mode("edit");
     ignorePlacementUntilRef.current = performance.now() + 900;
     selectedV2ObjectIdRef.current = object.id;
     setSelectedV2ObjectId(object.id);
     setReassignCategoryId(findModel(object.modelId).category);
-    setStatus(`Item ${object.id} selected. Adjust width, height, or depth.`);
+    setStatus(object.locked ? "Item locked. Unlock to edit." : `Item ${object.id} selected.`);
+  };
+
+  const duplicatePlacement = (object: V2PlacedObject) => {
+    selectModel(findModel(object.modelId));
+    copyRef.current = copyPlacementSettings(object);
+    setCopying(true);
+    selectedV2ObjectIdRef.current = null;
+    setSelectedV2ObjectId(null);
+    setV2Mode("place");
+  };
+
+  const cancelDuplicate = () => {
+    const source = v2ObjectsRef.current.find((item) => item.id === copyRef.current?.sourceId);
+    if (source) selectV2Object(source);
+    else clearCopy();
+  };
+
+  const toggleLock = (id: number) => {
+    v2ObjectsRef.current = v2ObjectsRef.current.map((item) =>
+      item.id === id ? { ...item, locked: !item.locked } : item,
+    );
+    setV2Objects(v2ObjectsRef.current);
   };
 
   const changeV2ObjectModel = (objectId: number, model: ModelDefinition) => {
     const currentObject = v2ObjectsRef.current.find((object) => object.id === objectId);
-    if (!currentObject) return;
+    if (!currentObject || currentObject.locked) return;
 
     ignorePlacementUntilRef.current = performance.now() + 900;
 
@@ -1653,7 +1614,7 @@ export default function App() {
 
   const deleteV2Object = (objectId: number) => {
     const currentObject = v2ObjectsRef.current.find((object) => object.id === objectId);
-    if (!currentObject) return;
+    if (!currentObject || currentObject.locked) return;
 
     ignorePlacementUntilRef.current = performance.now() + 900;
     sceneRef.current?.scene.remove(currentObject.root);
@@ -1826,8 +1787,8 @@ export default function App() {
     });
     v2ObjectsRef.current = [];
     shapePlaneRef.current = null;
-    v3PinchRef.current = null;
-    v3DragRef.current = null;
+    dragRef.current = null;
+    clearCopy();
     anchoredPlacementPendingRef.current = false;
     lastPlacementPositionRef.current = null;
     nextObjectIdRef.current = 1;
@@ -1924,6 +1885,8 @@ export default function App() {
   };
 
   const cleanupSession = () => {
+    clearCopy();
+    dragRef.current = null;
     setIsPlacing(false);
     setConfirmClear(false);
     sceneRef.current?.renderer.setAnimationLoop(null);
@@ -2004,11 +1967,59 @@ export default function App() {
           }
         }}
       >
-        {isActive && isV2 && v2Mode === "edit" && selectedV2Object && (
+        {guidanceVisible && !showMovementCoach && !isPlacing && v2Objects.length > 0 && (
           <div
-            ref={placementGestureLayerRef}
             className="placement-gesture-layer"
             aria-hidden="true"
+            onPointerDown={(event) => {
+              const scene = sceneRef.current;
+              if (!scene || !event.isPrimary) {
+                dragRef.current = null;
+                return;
+              }
+              const rect = event.currentTarget.getBoundingClientRect();
+              const position = new THREE.Vector2(
+                2 * (event.clientX - rect.left) / rect.width - 1,
+                1 - 2 * (event.clientY - rect.top) / rect.height,
+              );
+              const camera = scene.renderer.xr.getCamera().cameras[0] ?? scene.camera;
+              const raycaster = new THREE.Raycaster();
+              raycaster.setFromCamera(position, camera);
+              const target = pickPlacement(raycaster.ray, v2ObjectsRef.current);
+              event.currentTarget.setPointerCapture(event.pointerId);
+              dragRef.current = {
+                pointerId: event.pointerId, target, startX: event.clientX, startY: event.clientY,
+                moved: false, anchor: target?.anchor.clone() ?? new THREE.Vector3(),
+                anchorOffset: target?.anchorOffset.clone() ?? new THREE.Vector3(),
+              };
+            }}
+            onPointerMove={(event) => {
+              const drag = dragRef.current;
+              if (!drag || drag.pointerId !== event.pointerId) return;
+              const dx = event.clientX - drag.startX;
+              const dy = event.clientY - drag.startY;
+              if (!drag.moved && Math.hypot(dx, dy) <= 6) return;
+              drag.moved = true;
+              const item = drag.target;
+              if (!item || item.id !== selectedV2ObjectId || item.locked) return;
+              const scale = v3DragDistancePerPixel(item);
+              const offset = item.widthDir.clone().multiplyScalar(dx * scale)
+                .addScaledVector(item.heightDir, -dy * scale);
+              updateV2ObjectTransform(item.id, () => item.xrAnchor
+                ? { anchorOffset: drag.anchorOffset.clone().add(offset) }
+                : { anchor: drag.anchor.clone().add(offset) });
+            }}
+            onPointerCancel={() => { dragRef.current = null; }}
+            onPointerUp={(event) => {
+              const drag = dragRef.current;
+              dragRef.current = null;
+              if (!drag || drag.pointerId !== event.pointerId || drag.moved) return;
+              if (drag.target) selectV2Object(drag.target);
+              else {
+                selectedV2ObjectIdRef.current = null;
+                setSelectedV2ObjectId(null);
+              }
+            }}
           />
         )}
 
@@ -2024,6 +2035,7 @@ export default function App() {
             <button
               type="button"
               className="ar-product-switcher"
+              disabled={selectedV2Object?.locked || isPlacing}
               aria-label="Change current product"
               onClick={() => {
                 setSessionPanelOpen(false);
@@ -2114,14 +2126,14 @@ export default function App() {
             <section className={`v2-guidance ${guidance.ready ? "is-ready" : "is-scanning"}`} data-xr-ui="true" onPointerDown={markUiInteraction}>
               <div role="status" aria-live="polite" aria-atomic="true">
                 <small>{guidance.ready || isPlacing ? "Place product" : "Aim at the wall"} · {activeObjectCount} placed</small>
-                <strong>{guidance.title}</strong>
-                <p>{guidance.detail}</p>
+                <strong>{copying ? "Aim where you want the copy" : guidance.title}</strong>
+                {copying ? <button type="button" disabled={isPlacing} className="underline" onClick={cancelDuplicate}>Cancel duplicate</button> : <p>{guidance.detail}</p>}
               </div>
             </section>
           </>
         )}
         {guidanceVisible && v2Mode === "edit" && !selectedV2Object && (
-          <section className="v2-guidance"><strong>{activeObjectCount} product{activeObjectCount === 1 ? "" : "s"} placed</strong><p>Add another product, or open Quote Items to review and edit your items.</p></section>
+          <section className="v2-guidance"><strong>{activeObjectCount} product{activeObjectCount === 1 ? "" : "s"} placed</strong><p>Tap a product to edit it, or add another product.</p></section>
         )}
 
         {isActive && (
@@ -2132,7 +2144,7 @@ export default function App() {
           >
             <button
               type="button"
-              disabled={isV2 && (!selectedV2Object || isPlacing)}
+              disabled={isV2 && (!selectedV2Object || selectedV2Object.locked || isPlacing)}
               onClick={() => {
                 if (isPlacementFlow) {
                   if (selectedV2Object) deleteV2Object(selectedV2Object.id);
@@ -2146,6 +2158,7 @@ export default function App() {
             </button>
             <button
               type="button"
+              disabled={selectedV2Object?.locked || isPlacing}
               onClick={() => {
                 setCatalogOpen((open) => {
                   const nextOpen = !open;
@@ -2175,7 +2188,7 @@ export default function App() {
               }}
             >
               <ScanLine className="size-5" />
-              <span>{isV2 ? isPlacing ? "Placing…" : v2Mode === "edit" ? "Add another" : "Place product" : arPrimaryActionLabel}</span>
+              <span>{isV2 ? isPlacing ? "Placing…" : v2Mode === "edit" ? "Add another" : copying ? "Place copy" : "Place product" : arPrimaryActionLabel}</span>
             </button>
             <button type="button" onClick={openSummary}>
               <ClipboardList className="size-5" />
@@ -2199,7 +2212,10 @@ export default function App() {
           !showMovementCoach && (
             <PlacementEditor
             guided={isV2}
+              key={selectedV2Object.id}
               object={selectedV2Object}
+              onToggleLock={() => toggleLock(selectedV2Object.id)}
+              onDuplicate={() => duplicatePlacement(selectedV2Object)}
               modelLabel={findModel(selectedV2Object.modelId).label}
               onClose={() => { setSelectedV2ObjectId(null); selectedV2ObjectIdRef.current = null; }}
               onChangeModel={() => {

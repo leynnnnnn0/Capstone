@@ -59,6 +59,7 @@ export interface ArQuoteTransferPayload {
 }
 
 export interface SummaryQuoteItem {
+  locked?: boolean;
   id: number;
   label: string;
   description: string;
@@ -67,6 +68,7 @@ export interface SummaryQuoteItem {
 }
 
 export interface V2PlacedObject {
+  locked: boolean;
   id: number;
   type: ModelDefinition["type"];
   modelId: string;

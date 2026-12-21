@@ -279,3 +279,39 @@ export function v3DragDistancePerPixel(object: V2PlacedObject) {
 
   return THREE.MathUtils.clamp(sizeFactor / 650, 0.0015, 0.006);
 }
+
+// Test the oriented frame so transparent glass and open doorways are tappable.
+export function pickPlacement(ray: THREE.Ray, objects: V2PlacedObject[]) {
+  let nearest: V2PlacedObject | null = null;
+  let distance = Infinity;
+  for (const object of objects) {
+    const { segmentsCm, heightCm, depthCm } = object.dimensions;
+    const halfWidth = segmentsCm[0] / 200;
+    object.root.updateWorldMatrix(true, false);
+    const world = object.root.matrixWorld;
+    const localRay = ray.clone().applyMatrix4(world.clone().invert());
+    const bounds = new THREE.Box3(
+      new THREE.Vector3(-halfWidth, 0, 0),
+      new THREE.Vector3(halfWidth, heightCm / 100, depthCm / 100),
+    );
+    const hit = localRay.intersectBox(bounds, new THREE.Vector3());
+    if (!hit) continue;
+    const next = hit.applyMatrix4(world).distanceToSquared(ray.origin);
+    if (next < distance) {
+      nearest = object;
+      distance = next;
+    }
+  }
+  return nearest;
+}
+
+export function copyPlacementSettings(object: V2PlacedObject) {
+  return {
+    sourceId: object.id,
+    modelId: object.modelId,
+    dimensions: { ...object.dimensions, segmentsCm: [...object.dimensions.segmentsCm] },
+    widthDir: object.widthDir.clone(),
+    heightDir: object.heightDir.clone(),
+    depthDir: object.depthDir.clone(),
+  };
+}

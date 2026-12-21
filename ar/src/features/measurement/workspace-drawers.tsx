@@ -104,11 +104,11 @@ export function QuoteSummaryDrawer({
                     variant="ghost"
                     size="sm"
                     className="summary-item-remove"
+                    disabled={item.locked}
                     onClick={() => onRemoveItem(item.id)}
-                    aria-label={`Remove ${item.label} from quote`}
+                    aria-label={item.locked ? `${item.label} locked` : `Remove ${item.label} from quote`}
                   >
-                    <Trash2 className="size-4" aria-hidden="true" />
-                    Remove
+                    {item.locked ? "Locked" : <><Trash2 className="size-4" aria-hidden="true" /> Remove</>}
                   </Button>
                 </article>
               ))

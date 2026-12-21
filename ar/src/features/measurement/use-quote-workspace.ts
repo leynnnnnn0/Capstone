@@ -54,7 +54,9 @@ export function useQuoteWorkspace({
       model: ModelDefinition,
       widthCm: number,
       heightCm: number,
+      locked = false,
     ): SummaryQuoteItem => ({
+      locked,
       id,
       label: model.label,
       description: model.description,
@@ -69,6 +71,7 @@ export function useQuoteWorkspace({
           findModel(object.modelId),
           object.dimensions.segmentsCm[0] ?? 0,
           object.dimensions.heightCm,
+          object.locked,
         ),
       );
     }

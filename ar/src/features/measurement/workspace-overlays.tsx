@@ -167,6 +167,8 @@ export function ArGuidanceOverlays({
 }
 
 interface PlacementEditorProps {
+  onToggleLock: () => void;
+  onDuplicate: () => void;
   guided?: boolean;
   object: V2PlacedObject;
   modelLabel: string;
@@ -192,6 +194,8 @@ interface PlacementEditorProps {
 }
 
 export function PlacementEditor({
+  onToggleLock,
+  onDuplicate,
   guided = false,
   object,
   modelLabel,
@@ -241,13 +245,24 @@ export function PlacementEditor({
         <button type="button" onClick={onClose}>
           {guided ? "Done" : "Close"}
         </button>
-        <button type="button" onClick={onChangeModel}>
-          Change Model
-        </button>
-        <button type="button" onClick={onAddProduct}>
-          Add New Product
-        </button>
+        {guided ? (
+          <>
+            <button type="button" onClick={onDuplicate}>Duplicate</button>
+            <button type="button" onClick={onToggleLock}>
+              {object.locked ? "Unlock" : "Lock"}
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={onChangeModel}>Change Model</button>
+            <button type="button" onClick={onAddProduct}>Add New Product</button>
+          </>
+        )}
       </div>
+      {object.locked ? (
+        <p role="status" className="text-sm text-slate-600">Locked · Unlock to edit or remove this item.</p>
+      ) : (
+        <>
       {guided && (
           <div className="v2-transform-grid v2-depth-controls" role="group" aria-label="Move model in or out">
             {depthControls}
@@ -322,6 +337,8 @@ export function PlacementEditor({
         />
         {!guided && depthControls}
       </div>}
+        </>
+      )}
     </section>
   );
 }
