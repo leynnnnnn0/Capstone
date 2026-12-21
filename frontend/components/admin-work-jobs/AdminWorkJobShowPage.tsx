@@ -61,6 +61,9 @@ export default function AdminWorkJobShowPage({ workJobId }: { workJobId: string 
     && workJob.payment_summary.down_payment_required
     && !workJob.payment_summary.payment_not_required
     && workJob.payment_summary.down_payment_remaining_amount > 0;
+  const needsFinalPayment = workJob.status === CustomerStatus.Completed
+    && !workJob.payment_summary.payment_not_required
+    && workJob.payment_summary.remaining_amount > 0;
   const newestRemarks = [...workJob.remarks].sort(
     (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id - a.id,
   );
@@ -119,7 +122,11 @@ export default function AdminWorkJobShowPage({ workJobId }: { workJobId: string 
           {
             value: "billing",
             label: "Billing",
-            attention: needsDownPayment ? { tone: "red", description: "Required down payment is still unpaid or partially paid." } : undefined,
+            attention: needsFinalPayment
+              ? { tone: "red", description: "Work job completed. Payment is still unpaid or partially paid." }
+              : needsDownPayment
+                ? { tone: "red", description: "Required down payment is still unpaid or partially paid." }
+                : undefined,
             content: (
               <>
                 <AdminWorkJobChargesCard

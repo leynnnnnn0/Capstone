@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\FabricationStatus;
 use App\Enums\WorkJobBackJobReason;
 use App\Enums\WorkJobStatus;
+use App\Events\BackJobCreated;
 use App\Events\WorkJobChanged;
 use App\Events\WorkJobCreated;
 use App\Events\WorkJobFabricationUpdated;
@@ -256,6 +257,7 @@ class WorkJobService
         });
 
         WorkJobChanged::dispatch($backJob, 'back_job_created', "Back job {$backJob->work_job_number} was scheduled.", $actor);
+        BackJobCreated::dispatch($backJob, $actor);
 
         return $backJob;
     }

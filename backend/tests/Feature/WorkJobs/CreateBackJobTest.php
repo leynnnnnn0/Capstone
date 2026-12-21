@@ -9,6 +9,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    config(['services.unisms.secret_key' => 'test-only']);
+    \Illuminate\Support\Facades\Http::fake();
+    \Illuminate\Support\Facades\Mail::fake();
     $this->admin = User::factory()->create(['role' => 'owner']);
     $this->workers = User::factory(2)->create(['role' => 'staff']);
 });
@@ -31,6 +34,7 @@ it('creates a back job from a completed work job', function () {
         'first_name' => 'Nathaniel',
         'last_name' => 'Alvarez',
         'address' => 'General Trias, Cavite',
+        'email' => 'customer@example.test',
     ]);
 
     $this->actingAs($this->admin)
@@ -49,6 +53,14 @@ it('creates a back job from a completed work job', function () {
     expect($backJob->workers)->toHaveCount(2);
     expect($source->fresh()->remarks()->where('action', 'back_job_created')->exists())->toBeTrue();
     expect($backJob->remarks()->where('action', 'back_job_created')->exists())->toBeTrue();
+    \Illuminate\Support\Facades\Mail::assertQueued(
+        \App\Mail\BackJobs\BackJobCreatedMail::class,
+        fn ($mail) => $mail->backJob->id === $backJob->id && $mail->hasTo('customer@example.test'),
+    );
+    \Illuminate\Support\Facades\Mail::assertNotQueued(\App\Mail\WorkJobs\WorkJobCreatedMail::class);
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) =>
+        str_contains($request['content'] ?? '', "back job (Ref: {$backJob->work_job_number})")
+    );
 });
 
 it('allows an unfinished-work back job while the original work job is in progress', function () {
