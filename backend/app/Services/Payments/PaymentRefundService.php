@@ -41,9 +41,18 @@ class PaymentRefundService
                 ->lockForUpdate()
                 ->findOrFail($payment->id);
 
-            $amount = $lockedPayment->refundableAmount();
+            $editable = app(RefundPolicy::class)->percentage() === 100.0;
+            if ($editable && ! isset($data['amount'])) {
+                throw ValidationException::withMessages([
+                    'amount' => 'Enter the amount to refund.',
+                ]);
+            }
+
+            $amount = $editable
+                ? round((float) $data['amount'], 2)
+                : $lockedPayment->refundableAmount();
             $this->ensureRefundable($lockedPayment, $method, $amount);
-            if (isset($data['amount']) && abs((float) $data['amount'] - $amount) > 0.00001) {
+            if (! $editable && isset($data['amount']) && abs((float) $data['amount'] - $amount) > 0.00001) {
                 throw ValidationException::withMessages([
                     'amount' => 'Refund amount is fixed by the configured refund percentage. Refresh the payment and try again.',
                 ]);

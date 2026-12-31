@@ -76,6 +76,54 @@ it('deducts earlier refunds from the policy allowance', function () {
         ])->assertOk()->assertJsonPath('data.refunded_amount', 400);
 });
 
+it('allows custom partial refunds at 100 percent up to the remaining balance', function () {
+    config(['payments.refund_percentage' => 100]);
+    $this->actingAs($this->owner)
+        ->postJson("/api/v1/payments/{$this->payment->id}/refund", [
+            'amount' => 300, 'method' => 'cash', 'reason' => 'Partial refund.',
+        ])->assertOk()
+        ->assertJsonPath('data.refunded_amount', 300)
+        ->assertJsonPath('data.refundable_amount', 700)
+        ->assertJsonPath('data.can_refund', true);
+
+    $this->postJson("/api/v1/payments/{$this->payment->id}/refund", [
+        'amount' => 701, 'method' => 'cash', 'reason' => 'Exceeds remainder.',
+    ])->assertUnprocessable()->assertJsonValidationErrors('amount');
+
+    $this->postJson("/api/v1/payments/{$this->payment->id}/refund", [
+        'amount' => 700, 'method' => 'cash', 'reason' => 'Refund remainder.',
+    ])->assertOk()
+        ->assertJsonPath('data.refunded_amount', 1000)
+        ->assertJsonPath('data.refundable_amount', 0)
+        ->assertJsonPath('data.status', 'refunded');
+    expect($this->payment->refunds()->count())->toBe(2);
+});
+
+it('requires a positive custom amount at 100 percent', function (array $data) {
+    config(['payments.refund_percentage' => 100]);
+    $this->actingAs($this->owner)
+        ->postJson("/api/v1/payments/{$this->payment->id}/refund", [
+            ...$data, 'method' => 'cash', 'reason' => 'Customer cancelled.',
+        ])->assertUnprocessable()->assertJsonValidationErrors('amount');
+    expect($this->payment->refunds()->count())->toBe(0);
+})->with([[[]], [['amount' => 0]], [['amount' => -10]]]);
+
+it('passes custom amounts to PayPal at 100 percent', function () {
+    config(['payments.refund_percentage' => 100]);
+    $this->payment->update(['method' => PaymentMethod::PayPal, 'provider_capture_id' => 'TEST-CAPTURE']);
+    $this->mock(PayPalClient::class, function ($mock) {
+        $mock->shouldReceive('configured')->andReturn(true);
+        $mock->shouldReceive('refundCapture')->once()
+            ->withArgs(fn (Payment $payment, PaymentRefund $refund) =>
+                $payment->id === $this->payment->id && (float) $refund->amount === 250.0
+            )->andReturn(['id' => 'TEST-REFUND']);
+    });
+    $this->actingAs($this->owner)
+        ->postJson("/api/v1/payments/{$this->payment->id}/refund", [
+            'amount' => 250, 'method' => 'paypal', 'reason' => 'Partial refund.',
+        ])->assertOk()->assertJsonPath('data.refunded_amount', 250);
+});
+
 it('supports full refunds, rounding, and disabling refunds', function (float $percentage, float $paymentAmount, float $expected) {
     config(['payments.refund_percentage' => $percentage]);
     $this->payment->update(['amount' => $paymentAmount]);

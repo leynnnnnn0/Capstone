@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 import { refundSchema } from "@/lib/schemas/refund-schema";
 import { Input } from "@/components/ui/input";
+import NumericInput from "@/components/form/NumericInput";
 
 import { AdminTableSearch } from "@/components/ui/admin-table-search";
 import { AdminMobileRecord, AdminMobileRecordDetail } from "@/components/ui/admin-mobile-record";
@@ -94,7 +95,11 @@ export default function AdminPaymentsPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState(searchParams.get("search") ?? "");
   const [refundPayment, setRefundPayment] = useState<AdminPayment | null>(null);
-  const refundAmount = String(refundPayment?.refundable_amount ?? 0);
+  const [customRefundAmount, setCustomRefundAmount] = useState("");
+  const refundAmountEditable = refundPayment?.refund_percentage === 100;
+  const refundAmount = refundAmountEditable
+    ? customRefundAmount
+    : String(refundPayment?.refundable_amount ?? 0);
   const [refundMethod, setRefundMethod] = useState<CustomerPaymentMethod>("cash");
   const [refundReason, setRefundReason] = useState("");
   const [refundSaving, setRefundSaving] = useState(false);
@@ -183,6 +188,7 @@ export default function AdminPaymentsPage() {
 
   function openRefundDialog(payment: AdminPayment) {
     setRefundPayment(payment);
+    setCustomRefundAmount(String(payment.refundable_amount ?? 0));
     setRefundMethod(defaultRefundMethod(payment));
     setRefundReason("");
     setRefundErrors({});
@@ -227,6 +233,7 @@ export default function AdminPaymentsPage() {
       });
       toast.success("Refund recorded.");
       setRefundPayment(null);
+      setCustomRefundAmount("");
       setRefundMethod("cash");
       setRefundReason("");
       loadPayments();
@@ -400,13 +407,23 @@ export default function AdminPaymentsPage() {
           <div className="grid gap-4">
             <div className="grid gap-1.5">
               <Label>Refund Amount</Label>
-              <Input
-                readOnly
-                value={refundAmount}
-              />
+              {refundAmountEditable ? (
+                <NumericInput
+                  value={refundAmount}
+                  decimalScale={2}
+                  maxValue={refundPayment?.refundable_amount ?? 0}
+                  onValueChange={(value) => {
+                    setCustomRefundAmount(value);
+                    setRefundErrors((current) => ({ ...current, amount: undefined, form: undefined }));
+                  }}
+                />
+              ) : (
+                <Input readOnly value={refundAmount} />
+              )}
               <p className="text-xs text-muted-foreground">
-                Refund policy allows {refundPayment?.refund_percentage}% of the original payment.
-                Previous refunds are deducted automatically. This amount cannot be edited.
+                {refundAmountEditable
+                  ? "Enter an amount up to the remaining refundable balance."
+                  : `Refund policy allows ${refundPayment?.refund_percentage}% of the original payment. Previous refunds are deducted automatically. This amount cannot be edited.`}
               </p>
               {refundErrors.amount && <p className="text-xs text-red-500">{refundErrors.amount}</p>}
             </div>
