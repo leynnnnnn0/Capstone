@@ -30,6 +30,7 @@ class PaymentResource extends JsonResource
             'refunded_amount' => $this->refundedAmount(),
             'net_amount' => $this->netAmount(),
             'refundable_amount' => $this->refundableAmount(),
+            'refund_percentage' => app(\App\Services\Payments\RefundPolicy::class)->percentage(),
             'can_refund' => $this->canRefund(),
             'paid_at' => $this->paid_at,
             'remarks' => $this->remarks,

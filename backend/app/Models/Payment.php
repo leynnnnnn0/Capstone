@@ -119,9 +119,7 @@ class Payment extends Model implements AuditableContract
 
     public function refundableAmount(): float
     {
-        return $this->capturedForRevenue()
-            ? $this->netAmount()
-            : 0;
+        return app(\App\Services\Payments\RefundPolicy::class)->amount($this);
     }
 
     public function displayTypeLabel(): string

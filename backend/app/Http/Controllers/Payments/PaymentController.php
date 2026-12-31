@@ -129,7 +129,7 @@ class PaymentController extends Controller
         abort_unless($request->user()?->can('payments.refund'), 403);
 
         $data = $request->validate([
-            'amount' => ['required', 'numeric', 'min:0.01'],
+            'amount' => ['sometimes', 'numeric', 'min:0.01'],
             'method' => ['nullable', Rule::enum(PaymentMethod::class)],
             'reason' => ['required', 'string', 'max:500'],
         ]);

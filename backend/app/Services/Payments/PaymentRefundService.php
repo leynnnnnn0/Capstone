@@ -32,17 +32,22 @@ class PaymentRefundService
             ? PaymentMethod::from($data['method'])
             : $payment->method;
 
-        $amount = round((float) $data['amount'], 2);
         $reason = trim((string) ($data['reason'] ?? ''));
 
-        $refund = DB::transaction(function () use ($payment, $method, $amount, $reason, $actor) {
+        $refund = DB::transaction(function () use ($payment, $method, $data, $reason, $actor) {
             /** @var Payment $lockedPayment */
             $lockedPayment = Payment::query()
                 ->with(['refunds', 'workJob'])
                 ->lockForUpdate()
                 ->findOrFail($payment->id);
 
+            $amount = $lockedPayment->refundableAmount();
             $this->ensureRefundable($lockedPayment, $method, $amount);
+            if (isset($data['amount']) && abs((float) $data['amount'] - $amount) > 0.00001) {
+                throw ValidationException::withMessages([
+                    'amount' => 'Refund amount is fixed by the configured refund percentage. Refresh the payment and try again.',
+                ]);
+            }
 
             return $lockedPayment->refunds()->create([
                 'work_job_id' => $lockedPayment->work_job_id,
@@ -106,7 +111,7 @@ class PaymentRefundService
 
         if ($amount <= 0) {
             throw ValidationException::withMessages([
-                'amount' => 'Refund amount must be greater than zero.',
+                'amount' => 'No refund is currently available under the configured policy. Check for previous or pending refunds.',
             ]);
         }
 

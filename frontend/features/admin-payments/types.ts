@@ -41,6 +41,7 @@ export type AdminPayment = {
   refunded_amount: number;
   net_amount: number;
   refundable_amount: number;
+  refund_percentage: number;
   can_refund: boolean;
   currency: string;
   provider: string | null;

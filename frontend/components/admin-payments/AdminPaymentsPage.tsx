@@ -16,8 +16,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { refundSchema } from "@/lib/schemas/refund-schema";
+import { Input } from "@/components/ui/input";
 
-import NumericInput from "@/components/form/NumericInput";
 import { AdminTableSearch } from "@/components/ui/admin-table-search";
 import { AdminMobileRecord, AdminMobileRecordDetail } from "@/components/ui/admin-mobile-record";
 import {
@@ -94,7 +94,7 @@ export default function AdminPaymentsPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState(searchParams.get("search") ?? "");
   const [refundPayment, setRefundPayment] = useState<AdminPayment | null>(null);
-  const [refundAmount, setRefundAmount] = useState("");
+  const refundAmount = String(refundPayment?.refundable_amount ?? 0);
   const [refundMethod, setRefundMethod] = useState<CustomerPaymentMethod>("cash");
   const [refundReason, setRefundReason] = useState("");
   const [refundSaving, setRefundSaving] = useState(false);
@@ -183,7 +183,6 @@ export default function AdminPaymentsPage() {
 
   function openRefundDialog(payment: AdminPayment) {
     setRefundPayment(payment);
-    setRefundAmount(String(payment.refundable_amount ?? 0));
     setRefundMethod(defaultRefundMethod(payment));
     setRefundReason("");
     setRefundErrors({});
@@ -228,7 +227,6 @@ export default function AdminPaymentsPage() {
       });
       toast.success("Refund recorded.");
       setRefundPayment(null);
-      setRefundAmount("");
       setRefundMethod("cash");
       setRefundReason("");
       loadPayments();
@@ -402,14 +400,14 @@ export default function AdminPaymentsPage() {
           <div className="grid gap-4">
             <div className="grid gap-1.5">
               <Label>Refund Amount</Label>
-              <NumericInput
+              <Input
+                readOnly
                 value={refundAmount}
-                decimalScale={2}
-                onValueChange={(value) => {
-                  setRefundAmount(value);
-                  setRefundErrors((current) => ({ ...current, amount: undefined, form: undefined }));
-                }}
               />
+              <p className="text-xs text-muted-foreground">
+                Refund policy allows {refundPayment?.refund_percentage}% of the original payment.
+                Previous refunds are deducted automatically. This amount cannot be edited.
+              </p>
               {refundErrors.amount && <p className="text-xs text-red-500">{refundErrors.amount}</p>}
             </div>
 
