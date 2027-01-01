@@ -30,6 +30,10 @@ export function proxy(request: NextRequest) {
   const role = request.cookies.get("user_role")?.value;
   const { pathname } = request.nextUrl;
 
+  if (pathname === "/.well-known/sog-ownership.txt") {
+    return NextResponse.next();
+  }
+
   if (
     process.env.NEXT_PUBLIC_APP_MODE === "catalog" &&
     pathname !== "/" &&

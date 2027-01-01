@@ -34,6 +34,14 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async headers() {
+    return [
+      {
+        source: "/.well-known/sog-ownership.txt",
+        headers: [{ key: "Content-Type", value: "text/plain" }],
+      },
+    ];
+  },
   async rewrites() {
     return [
       {
