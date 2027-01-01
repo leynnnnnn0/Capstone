@@ -55,6 +55,8 @@ class CustomerAppointmentController extends Controller
         return response()->json(AppointmentResource::collection($appointments)->response()->getData(true));
     }
 
+    // todo
+
     public function store(StoreCustomerAppointmentRequest $request): JsonResponse
     {
         $user = $request->user();
